@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["-S", "localhost:8081", "-t", "backend/public", "backend/public/index.php"],
+      "port": 8081
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["-S", "localhost:8080", "-t", "frontend/public"],
+      "port": 8080
+    }
+  ]
+}
