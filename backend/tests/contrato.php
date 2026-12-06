@@ -34,6 +34,12 @@ function contrato(PessoaRepository $repositorio, string $onde): int
         "[$onde] criar devolve os quatro campos inteiros",
     );
     $casos++;
+    afirmar(
+        "[$onde] criar devolve a data de cadastro em ISO 8601 (UTC)",
+        preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', (string) $maria->criadoEm()) === 1,
+        'recebi ' . var_export($maria->criadoEm(), true),
+    );
+    $casos++;
 
     $lida = $repositorio->buscar((int) $maria->id());
     afirmar(
@@ -71,6 +77,12 @@ function contrato(PessoaRepository $repositorio, string $onde): int
         'Maria Santos',
         $repositorio->buscar((int) $maria->id())?->nome(),
         "[$onde] e a alteração fica gravada",
+    );
+    $casos++;
+    afirmarIgual(
+        $maria->criadoEm(),
+        $repositorio->buscar((int) $maria->id())?->criadoEm(),
+        "[$onde] atualizar não muda a data de cadastro",
     );
     $casos++;
 

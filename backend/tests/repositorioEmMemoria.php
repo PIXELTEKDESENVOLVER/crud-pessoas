@@ -57,7 +57,15 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
     {
         $this->recusarCpfRepetido($pessoa->cpf()->digitos());
 
-        $gravada = $pessoa->comId($this->proximoId++);
+        // Como o DEFAULT do esquema: o repositório carimba a data de cadastro.
+        $gravada = new Pessoa(
+            $this->proximoId++,
+            $pessoa->nome(),
+            $pessoa->cpf(),
+            $pessoa->rg(),
+            $pessoa->nomeGenitora(),
+            gmdate('Y-m-d\TH:i:s\Z'),
+        );
         $this->pessoas[(int) $gravada->id()] = $gravada;
 
         return $gravada;
@@ -72,7 +80,16 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
         }
 
         $this->recusarCpfRepetido($pessoa->cpf()->digitos(), $id);
-        $this->pessoas[$id] = $pessoa;
+
+        // O UPDATE do SQLite não toca em criado_em; o dublê também não.
+        $this->pessoas[$id] = new Pessoa(
+            $id,
+            $pessoa->nome(),
+            $pessoa->cpf(),
+            $pessoa->rg(),
+            $pessoa->nomeGenitora(),
+            $this->pessoas[$id]->criadoEm(),
+        );
 
         return true;
     }

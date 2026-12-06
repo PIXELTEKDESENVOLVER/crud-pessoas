@@ -61,9 +61,10 @@ final class PessoaService
     public function atualizar(int $id, array $dados): Pessoa
     {
         // 404 antes de validar: recurso inexistente é o erro mais específico.
-        $this->buscar($id);
+        $atual = $this->buscar($id);
 
-        $pessoa = $this->montar($id, $this->validar($dados, $id));
+        // A data de cadastro não muda na edição: vem do registro atual.
+        $pessoa = $this->montar($id, $this->validar($dados, $id), $atual->criadoEm());
 
         // O retorno bool cobre a corrida entre a leitura acima e a escrita.
         if (!$this->repository->atualizar($pessoa)) {
@@ -112,7 +113,7 @@ final class PessoaService
     /**
      * @param array<string, string> $dados
      */
-    private function montar(?int $id, array $dados): Pessoa
+    private function montar(?int $id, array $dados, ?string $criadoEm = null): Pessoa
     {
         return new Pessoa(
             $id,
@@ -120,6 +121,7 @@ final class PessoaService
             new Cpf($dados['cpf']),
             $dados['rg'],
             $dados['nome_genitora'],
+            $criadoEm,
         );
     }
 }

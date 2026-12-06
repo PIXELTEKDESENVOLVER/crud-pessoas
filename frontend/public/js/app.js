@@ -23,12 +23,15 @@ function tratarErro(erro, mensagemPadrao) {
 
 async function carregarPessoas() {
   ui.exibirCarregando();
+  ui.exibirPainelCarregando();
 
   try {
     const pessoas = await pessoasApi.listar();
     ui.renderizarTabela(pessoas, { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
+    ui.renderizarPainel(pessoas);
   } catch (erro) {
     ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
+    ui.renderizarPainel([]);
     tratarErro(erro, 'Não foi possível carregar os cadastros.');
   }
 }

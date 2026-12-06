@@ -9,11 +9,51 @@
 </head>
 <body>
   <header class="topo">
-    <h1>Cadastro de Pessoas</h1>
-    <p>CRUD de exemplo com frontend e backend separados.</p>
+    <div class="topo-marca">
+      <span class="topo-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </span>
+      <div>
+        <h1>Cadastro de Pessoas</h1>
+        <p>Painel de gerenciamento de cadastros</p>
+      </div>
+    </div>
   </header>
 
   <main class="conteudo">
+    <section class="painel" aria-label="Resumo dos cadastros">
+      <article class="card-numero">
+        <span class="card-icone card-icone--roxo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <div>
+          <p class="card-rotulo">Total de pessoas</p>
+          <p class="card-valor" id="painel-total">…</p>
+        </div>
+      </article>
+
+      <article class="card-numero">
+        <span class="card-icone card-icone--verde" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+        </span>
+        <div>
+          <p class="card-rotulo">Cadastros hoje</p>
+          <p class="card-valor" id="painel-hoje">…</p>
+        </div>
+      </article>
+
+      <article class="card-numero">
+        <span class="card-icone card-icone--azul" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+        <div class="card-texto">
+          <p class="card-rotulo">Último cadastro</p>
+          <p class="card-valor card-valor--texto" id="painel-ultimo">…</p>
+          <p class="card-detalhe" id="painel-ultimo-data"></p>
+        </div>
+      </article>
+    </section>
+
     <section class="cartao" aria-labelledby="titulo-formulario">
       <h2 id="titulo-formulario">Nova pessoa</h2>
 
@@ -101,6 +141,7 @@
               <th scope="col">CPF</th>
               <th scope="col">RG</th>
               <th scope="col">Nome da genitora</th>
+              <th scope="col">Cadastrado em</th>
               <th scope="col">Ações</th>
             </tr>
           </thead>

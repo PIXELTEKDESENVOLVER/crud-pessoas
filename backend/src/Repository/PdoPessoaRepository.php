@@ -10,7 +10,7 @@ use PDO;
 
 final class PdoPessoaRepository implements PessoaRepository
 {
-    private const COLUMNS = 'id, nome, cpf, rg, nome_genitora';
+    private const COLUMNS = 'id, nome, cpf, rg, nome_genitora, criado_em';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -51,7 +51,10 @@ final class PdoPessoaRepository implements PessoaRepository
 
         $statement->execute($this->toParameters($pessoa));
 
-        return $pessoa->comId((int) $this->pdo->lastInsertId());
+        $id = (int) $this->pdo->lastInsertId();
+
+        // Relê a linha para devolver também o que o banco preencheu (criado_em).
+        return $this->buscar($id) ?? $pessoa->comId($id);
     }
 
     public function atualizar(Pessoa $pessoa): bool
@@ -103,6 +106,7 @@ final class PdoPessoaRepository implements PessoaRepository
             new Cpf((string) $row['cpf']),
             (string) $row['rg'],
             (string) $row['nome_genitora'],
+            isset($row['criado_em']) ? (string) $row['criado_em'] : null,
         );
     }
 }

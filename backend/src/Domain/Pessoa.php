@@ -15,6 +15,7 @@ final class Pessoa
         private readonly Cpf $cpf,
         private readonly string $rg,
         private readonly string $nomeGenitora,
+        private readonly ?string $criadoEm = null,
     ) {
     }
 
@@ -44,11 +45,20 @@ final class Pessoa
     }
 
     /**
+     * Data e hora do cadastro (ISO 8601, UTC), preenchida pela persistência.
+     * Nula enquanto a pessoa ainda não foi gravada.
+     */
+    public function criadoEm(): ?string
+    {
+        return $this->criadoEm;
+    }
+
+    /**
      * Devolve uma cópia com o identificador atribuído pela persistência.
      * Mantém a entidade imutável, sem expor setter.
      */
     public function comId(int $id): self
     {
-        return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora);
+        return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora, $this->criadoEm);
     }
 }

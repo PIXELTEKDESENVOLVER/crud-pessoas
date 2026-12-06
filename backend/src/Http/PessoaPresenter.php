@@ -13,7 +13,7 @@ use App\Domain\Pessoa;
 final class PessoaPresenter
 {
     /**
-     * @return array{id: int|null, nome: string, cpf: string, rg: string, nome_genitora: string}
+     * @return array{id: int|null, nome: string, cpf: string, rg: string, nome_genitora: string, criado_em: string|null}
      */
     public static function toArray(Pessoa $pessoa): array
     {
@@ -23,6 +23,7 @@ final class PessoaPresenter
             'cpf' => $pessoa->cpf()->digitos(),
             'rg' => $pessoa->rg(),
             'nome_genitora' => $pessoa->nomeGenitora(),
+            'criado_em' => $pessoa->criadoEm(),
         ];
     }
 }

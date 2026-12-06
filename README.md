@@ -1,5 +1,19 @@
 # Cadastro de Pessoas — CRUD didático (frontend + backend separados)
 
+> **Melhorias feitas neste trabalho** (sobre o projeto original do livro):
+>
+> - **Painel com cards** no topo: total de pessoas, cadastros de hoje e último cadastro.
+> - **Tema escuro moderno** (`frontend/public/css/style.css`), com todas as cores em variáveis CSS.
+> - **Data de cadastro** exposta pela API (`criado_em`, ISO 8601 em UTC) e mostrada na tabela.
+>   A data passa por todas as camadas (`Pessoa` → `PdoPessoaRepository` → `PessoaPresenter`) e não
+>   muda na edição.
+> - **Testes novos**: 2 casos de contrato do repositório (rodados no SQLite e no dublê em memória) e
+>   8 casos do cálculo do painel (`frontend/tests/grupos/resumo.js`).
+> - **Rodar sem Docker** no Windows: `.\iniciar.ps1` (usa o servidor embutido do PHP).
+>
+> A validação de CPF (dígitos verificadores, sequências repetidas e CPF único) já existia nos dois
+> lados e foi mantida.
+
 Projeto de estudo que implementa um CRUD completo (**C**reate, **R**ead, **U**pdate, **D**elete) de pessoas
 (`nome`, `cpf`, `rg`, `nome da genitora`).
 

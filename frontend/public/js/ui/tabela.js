@@ -1,11 +1,12 @@
 import { formatarCpf } from '../cpf.js';
+import { formatarDataHora } from '../resumo.js';
 
 /**
  * Tabela de cadastros: estado de carregamento e renderização das linhas.
  * Consulta o DOM sob demanda (sem efeito colateral no import).
  */
 
-const TOTAL_COLUNAS = 5;
+const TOTAL_COLUNAS = 6;
 
 function elemento(seletor) {
   return document.querySelector(seletor);
@@ -48,6 +49,7 @@ function criarLinha(pessoa, acoes) {
     criarCelula(formatarCpf(pessoa.cpf)),
     criarCelula(pessoa.rg),
     criarCelula(pessoa.nome_genitora),
+    criarCelula(formatarDataHora(pessoa.criado_em)),
     criarCelulaAcoes(pessoa, acoes),
   );
 
