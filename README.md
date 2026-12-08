@@ -10,6 +10,14 @@
 > - **Testes novos**: 2 casos de contrato do repositório (rodados no SQLite e no dublê em memória) e
 >   8 casos do cálculo do painel (`frontend/tests/grupos/resumo.js`).
 > - **Rodar sem Docker** no Windows: `.\iniciar.ps1` (usa o servidor embutido do PHP).
+> - **Dois bancos, o mesmo código** (Etapa 1a): MySQL 8.4 no Docker e SQLite local e nos testes,
+>   escolhidos por `DB_DRIVER`. O SQL ficou portátil: as datas são geradas no PHP por um relógio
+>   injetável, e a ordenação usa `nome_busca` (sem acento), igual nos dois bancos. O mesmo
+>   contrato do repositório passa no SQLite, no dublê em memória e no MySQL.
+> - **Dados de demonstração** (`bin/seed.php`): o sistema já abre com pessoas fictícias, sem
+>   duplicar quando reinicia.
+> - **Suíte HTTP isolada** (`tests/rodarIsolado.php`): sobe uma API própria com banco temporário,
+>   em vez de sujar o banco de demonstração.
 >
 > A validação de CPF (dígitos verificadores, sequências repetidas e CPF único) já existia nos dois
 > lados e foi mantida.
@@ -32,7 +40,7 @@ declarar `type: module` e o script `npm test`; não há dependências para insta
 | ------------- | ------------------------------------------ | ------------------------ |
 | Frontend      | Apache `httpd:2.4-alpine` + HTML/CSS/JS    | http://localhost:8080    |
 | Backend (API) | Apache + PHP 8.3 (imagem `php:8.3-apache`) | http://localhost:8081    |
-| Banco         | SQLite via PDO (arquivo em volume Docker)  | interno ao backend       |
+| Banco         | MySQL 8.4 (Docker) ou SQLite (local), PDO  | interno (sem porta)      |
 
 ```
 ┌──────────────────────────┐        HTTP + JSON        ┌──────────────────────────┐
@@ -40,7 +48,7 @@ declarar `type: module` e o script `npm test`; não há dependências para insta
 │  http://localhost:8080   │ ───────────────────────►  │  http://localhost:8081   │
 │  HTML + CSS + JS (ESM)   │ ◄───────────────────────  │  Router → Controller →   │
 └──────────────────────────┘        JSON / erros       │  Service → Repository    │
-                                                       │  → PDO → SQLite          │
+                                                       │  → PDO → MySQL / SQLite  │
                                                        └──────────────────────────┘
 ```
 
@@ -58,7 +66,26 @@ Pré-requisitos: Docker e Docker Compose.
 docker compose up --build
 ```
 
-Aguarde o backend ficar `healthy` e acesse <http://localhost:8080>.
+Aguarde o backend ficar `healthy` e acesse <http://localhost:8080>. Na primeira subida, o MySQL
+cria o banco, a API cria as tabelas e grava os dados de demonstração.
+
+**Sem Docker (Windows, com PHP 8.3):** `.\iniciar.ps1` sobe a API e o site com o servidor
+embutido do PHP e um SQLite em `backend/var/clinica.sqlite`.
+
+> **Dados antigos.** Bancos criados antes da Etapa 1a não têm a coluna `nome_busca`, e a API
+> se recusa a usá-los com uma mensagem clara. Os dados são todos de demonstração: apague
+> `backend/var/` (sem Docker) ou rode `docker compose down -v` (com Docker).
+
+Variáveis de ambiente da API:
+
+| Variável | Padrão | Para quê |
+| -------- | ------ | -------- |
+| `DB_DRIVER` | `sqlite` | `sqlite` ou `mysql` |
+| `DB_PATH` | `backend/var/clinica.sqlite` | arquivo do SQLite |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | porta `3306` | conexão com o MySQL |
+| `SEED` | ligado | `0` desliga os dados de demonstração |
+| `APP_ENV`, `RELOGIO_FIXO` | vazios | só com `APP_ENV=teste` o `RELOGIO_FIXO` prende a hora da API (usado pela suíte HTTP) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:8080,http://127.0.0.1:8080` | origens do navegador aceitas |
 
 Para parar:
 
@@ -82,9 +109,11 @@ docker compose logs -f frontend
 .
 ├── docker-compose.yml          # serviços da aplicação + perfis de teste
 ├── backend/
-│   ├── Dockerfile              # php:8.3-apache + mod_rewrite
-│   ├── bin/init-db.php         # cria as tabelas na subida do container
-│   ├── database/schema.sql     # DDL do banco
+│   ├── Dockerfile              # php:8.3-apache + mod_rewrite + pdo_mysql
+│   ├── bin/init-db.php         # cria as tabelas (espera o MySQL subir)
+│   ├── bin/seed.php            # dados de demonstração, só com o banco vazio
+│   ├── database/schema.sqlite.sql  # DDL do SQLite
+│   ├── database/schema.mysql.sql   # DDL do MySQL (mesmas colunas e restrições)
 │   ├── docker/
 │   │   ├── apache-vhost.conf   # DocumentRoot -> public/
 │   │   ├── php.ini
@@ -93,8 +122,10 @@ docker compose logs -f frontend
 │   │   ├── index.php           # front controller (único arquivo acessível)
 │   │   └── .htaccess           # encaminha tudo para index.php
 │   ├── tests/                  # suítes sem PHPUnit, assertivas próprias
-│   │   ├── unidade.php         # runner: 109 casos, sem rede e sem banco em arquivo
-│   │   ├── rodar.php           # suíte HTTP contra o container: 54 casos
+│   │   ├── unidade.php         # runner: 136 casos, sem rede e sem banco em arquivo
+│   │   ├── unidadeMysql.php    # o contrato do repositório contra o MySQL (Docker)
+│   │   ├── rodarIsolado.php    # sobe uma API com banco temporário e roda a suíte HTTP
+│   │   ├── rodar.php           # suíte HTTP: 54 casos
 │   │   ├── contrato.php        # 17 promessas de PessoaRepository, rodadas 2×
 │   │   ├── repositorioEmMemoria.php # dublê que prova o contrato sem SQL
 │   │   ├── assertivas.php      # micro-runner (afirmar, afirmarIgual, capturar)
@@ -284,31 +315,42 @@ O CORS é uma regra **do navegador**. `curl` e Postman ignoram esse bloqueio.
 
 ## 6. Banco de dados
 
-SQLite foi escolhido para manter o projeto simples: não há terceiro container, senha ou usuário,
-e o arquivo fica no volume Docker `backend-data` (`/var/lib/crud-pessoas/pessoas.sqlite`).
-O acesso é feito exclusivamente com **PDO e prepared statements** (proteção contra SQL injection).
+**Dois bancos, o mesmo código.** No Docker, a API usa o **MySQL 8.4** (serviço `db`, volume
+`db-data`). Na máquina e nos testes de unidade, usa **SQLite**. Quem escolhe é a variável
+`DB_DRIVER`, lida em `Config::banco()`; `Database\Connection` monta o PDO do driver pedido, e
+`Database\Esquema` aplica `database/schema.<driver>.sql`. O acesso é feito exclusivamente com
+**PDO e prepared statements** (proteção contra SQL injection).
 
-Tabela:
+Para o mesmo SQL servir aos dois bancos:
+
+- **Datas vêm do PHP, não do banco.** `strftime()` (SQLite) e `NOW()` (MySQL) são diferentes;
+  por isso o repositório recebe um `Tempo\Relogio` e grava `criado_em`/`atualizado_em` em UTC,
+  no formato ISO 8601. Nos testes, um `RelogioFixo` prende a hora.
+- **Ordenação sem acento igual nos dois.** O SQLite só ignora maiúsculas em ASCII; o MySQL
+  ignora também acentos. A coluna `nome_busca` guarda o nome já normalizado pelo PHP
+  (`Domain\NomeBusca`), e o `ORDER BY` usa ela.
+- **O mesmo contrato passa nos três:** `tests/contrato.php` roda contra o SQLite em memória, o
+  dublê em memória e o MySQL (`unidade-mysql`).
+
+Tabela (versão MySQL; a do SQLite tem as mesmas colunas):
 
 ```sql
-CREATE TABLE pessoas (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome          TEXT NOT NULL,
-    cpf           TEXT NOT NULL UNIQUE,
-    rg            TEXT NOT NULL,
-    nome_genitora TEXT NOT NULL,
-    criado_em     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    atualizado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
-);
+CREATE TABLE IF NOT EXISTS pessoas (
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    nome           VARCHAR(120) NOT NULL,
+    nome_busca     VARCHAR(120) NOT NULL,
+    cpf            CHAR(11) NOT NULL,
+    rg             VARCHAR(20) NOT NULL,
+    nome_genitora  VARCHAR(120) NOT NULL,
+    criado_em      VARCHAR(20) NOT NULL,
+    atualizado_em  VARCHAR(20) NOT NULL,
+    UNIQUE KEY uk_pessoas_cpf (cpf),
+    KEY idx_pessoas_nome_busca (nome_busca)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 ```
 
-Quer usar MySQL/MariaDB? Basta:
-
-1. adicionar um serviço `mysql`/`mariadb` no `docker-compose.yml`;
-2. criar uma `MysqlPessoaRepository` implementando `Repository/PessoaRepository`;
-3. trocar a instância no método `pessoaService()` de `src/Bootstrap.php`.
-
-Nenhuma regra de negócio precisa mudar — é o benefício de depender da interface (DIP).
+Nenhuma regra de negócio mudou para trocar de banco: o `PessoaService` depende só da interface
+`PessoaRepository` (DIP).
 
 ---
 
@@ -317,18 +359,23 @@ Nenhuma regra de negócio precisa mudar — é o benefício de depender da inter
 ### 7.1 Suítes automatizadas (sem PHPUnit)
 
 ```bash
-docker compose --profile testes run --rm unidade           # 109 casos, sem rede e sem banco em arquivo
-docker compose --profile testes run --rm testes            # 54 casos, contra o container no ar
-docker compose --profile testes run --rm frontend-testes   # 56 casos do navegador, sem instalar nada
+docker compose --profile testes run --rm unidade           # 136 casos, sem rede e sem banco em arquivo
+docker compose --profile testes run --rm unidade-mysql     # o contrato do repositório contra o MySQL
+docker compose --profile testes run --rm testes            # 54 casos HTTP, numa API própria com banco temporário
+docker compose --profile testes run --rm frontend-testes   # 64 casos do navegador, sem instalar nada
 ```
 
 Ou direto na máquina, se houver `php` e `node`:
 
 ```bash
 php backend/tests/unidade.php                      # unidade + contrato
-APP_URL=http://localhost:8081 php backend/tests/rodar.php
+php backend/tests/rodarIsolado.php                 # HTTP: sobe a API num banco temporário e apaga no fim
 cd frontend && node tests/rodar.js                 # ou: bun tests/rodar.js
 ```
+
+A suíte HTTP nunca roda contra o banco de demonstração: `rodarIsolado.php` sobe o servidor
+embutido do PHP com um SQLite temporário e o relógio fixo (`APP_ENV=teste`), roda
+`tests/rodar.php` contra ele e apaga tudo no fim, passe ou falhe.
 
 | Grupo | Casos | O que prova |
 | ----- | ----: | ----------- |
@@ -338,7 +385,12 @@ cd frontend && node tests/rodar.js                 # ou: bun tests/rodar.js
 | `rotas` | 7 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller |
 | `serviço` | 19 | CPF único, 404 antes de validar, atualizar sem trocar o próprio CPF |
 | `erros` | 15 | 422/405/404/400/409/500, `fields`, `Allow`, `UNIQUE` de CPF e 23000 que não é CPF |
-| `contrato` | 17 × 2 | as **mesmas** promessas passam no `PdoPessoaRepository` e no dublê em memória |
+| `contrato` | 19 × 3 | as **mesmas** promessas passam no `PdoPessoaRepository` (SQLite e MySQL) e no dublê em memória, incluindo data do relógio e ordenação sem acento |
+| `relógio` | 4 | relógio fixo, fuso da clínica e carimbo em UTC |
+| `nome de busca` | 4 | minúsculas, sem acento, espaços simples |
+| `configuração` | 7 | `DB_DRIVER`, `DB_*`, `RELOGIO_FIXO` só em `APP_ENV=teste`, chaves estrangeiras no SQLite |
+| `esquema` | 3 | idempotente, CPF único, recusa banco antigo com instrução |
+| `semeador` | 5 | seed só no banco vazio, sem duplicar |
 
 A suíte HTTP (`rodar.php`) cobre 16 testes: health, listagem, criação (201 + `Location`),
 422 por campo, CPF repetido, busca, atualização, exclusão (204 e 404 depois), rota inexistente,
