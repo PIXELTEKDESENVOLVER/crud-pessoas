@@ -20,11 +20,11 @@ final class PacienteController
     {
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $pacientes = array_map(
             static fn (Paciente $paciente): array => PacientePresenter::toArray($paciente),
-            $this->service->listar(),
+            $this->service->listar($request->query('busca') ?? ''),
         );
 
         return Response::json([

@@ -29,6 +29,25 @@ function testeLista(): int
     return 3;
 }
 
+function testeBuscaPorNome(): int
+{
+    // Nome que só este teste cria; a busca vai sem acento e em maiúsculas.
+    $id = cadastrar(paciente(['nome' => 'Íris Quintanilha Busca']));
+    $outro = cadastrar(paciente(['nome' => 'Otávio Fora da Busca']));
+
+    $resposta = api('GET', '/pacientes?busca=' . rawurlencode('IRIS QUINTANILHA'));
+    $dados = corpo($resposta);
+
+    afirmarIgual(200, $resposta['status'], 'busca responde 200');
+    afirmarIgual(['Íris Quintanilha Busca'], array_column($dados['data'] ?? [], 'nome'), 'acha só o paciente buscado');
+    afirmarIgual(1, $dados['meta']['total'] ?? -1, 'meta.total conta o resultado da busca');
+
+    apagar($id);
+    apagar($outro);
+
+    return 3;
+}
+
 function testeCriar(): int
 {
     $dados = paciente();

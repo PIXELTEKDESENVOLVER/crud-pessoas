@@ -29,9 +29,9 @@ final class PacienteService
     /**
      * @return Paciente[]
      */
-    public function listar(): array
+    public function listar(string $busca = ''): array
     {
-        return $this->repository->todos();
+        return $this->repository->todos($busca);
     }
 
     public function buscar(int $id): Paciente

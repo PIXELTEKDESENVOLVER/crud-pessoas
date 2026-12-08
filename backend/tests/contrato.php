@@ -77,6 +77,29 @@ function contrato(PacienteRepository $repositorio, string $onde, RelogioFixo $re
     afirmar("[$onde] todos devolve Paciente, não array", $repositorio->todos()[0] instanceof Paciente);
     $casos++;
 
+    // Etapa 2b: busca por nome (sem acento nem maiúsculas) ou pelos dígitos do CPF.
+    $nomes = static fn (string $busca): array => array_map(
+        static fn (Paciente $paciente): string => $paciente->nome(),
+        $repositorio->todos($busca),
+    );
+    $buscas = [
+        ['erica', ['Érica Melo'], 'busca sem acento acha nome com acento'],
+        ['ÁLVARO', ['Álvaro Reis'], 'busca com maiúsculas e acento'],
+        ['  da  silva ', ['Maria da Silva'], 'busca com espaços sobrando'],
+        ['4447', ['Maria da Silva'], 'busca por parte do CPF'],
+        ['111.444', ['Maria da Silva'], 'busca pelo CPF com máscara'],
+        ['  ', ['Álvaro Reis', 'ana Clara', 'Érica Melo', 'Maria da Silva', 'Zeca Prado'], 'busca vazia devolve todos'],
+        ['zz', [], 'busca sem resultado devolve vazio'],
+        ['%', [], '% é texto, não curinga'],
+        ['_', [], '_ é texto, não curinga'],
+        ["'", [], 'aspas não quebram o SQL'],
+        ['!', [], '! (o caractere de escape) é texto'],
+    ];
+    foreach ($buscas as [$busca, $esperado, $descricao]) {
+        afirmarIgual($esperado, $nomes($busca), "[$onde] $descricao");
+        $casos++;
+    }
+
     $alterada = pacienteDeTeste((int) $maria->id(), 'Maria Santos', '11144477735', ['rg' => 'MG-1', 'nome_genitora' => 'Ana Lima']);
     afirmarIgual(true, $repositorio->atualizar($alterada), "[$onde] atualizar de id existente devolve true");
     $casos++;

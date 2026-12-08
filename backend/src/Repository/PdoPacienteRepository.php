@@ -26,13 +26,37 @@ final class PdoPacienteRepository implements PacienteRepository
     ) {
     }
 
-    public function todos(): array
+    public function todos(string $busca = ''): array
     {
-        $statement = $this->pdo->query(
-            'SELECT ' . self::COLUMNS . ' FROM pacientes ORDER BY nome_busca, id',
+        $termo = NomeBusca::de($busca);
+
+        if ($termo === '') {
+            $statement = $this->pdo->query('SELECT ' . self::COLUMNS . ' FROM pacientes ORDER BY nome_busca, id');
+
+            return array_map([$this, 'hydrate'], $statement->fetchAll());
+        }
+
+        // LIKE com ESCAPE '!': %, _ e ! digitados são texto, não curinga (igual no SQLite e no MySQL).
+        $filtro = "nome_busca LIKE :nome ESCAPE '!'";
+        $parametros = ['nome' => '%' . self::escaparLike($termo) . '%'];
+        $digitos = preg_replace('/\D+/', '', $busca) ?? '';
+
+        if ($digitos !== '') {
+            $filtro .= " OR cpf LIKE :cpf ESCAPE '!'";
+            $parametros['cpf'] = '%' . $digitos . '%';
+        }
+
+        $statement = $this->pdo->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM pacientes WHERE ' . $filtro . ' ORDER BY nome_busca, id',
         );
+        $statement->execute($parametros);
 
         return array_map([$this, 'hydrate'], $statement->fetchAll());
+    }
+
+    private static function escaparLike(string $texto): string
+    {
+        return strtr($texto, ['!' => '!!', '%' => '!%', '_' => '!_']);
     }
 
     public function buscar(int $id): ?Paciente

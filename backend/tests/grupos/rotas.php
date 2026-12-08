@@ -76,6 +76,15 @@ function testeRotas(): int
     );
     $casos++;
 
+    // Etapa 2b: a query string é lida à parte; o caminho continua sem ela.
+    $comBusca = pedidoDeTeste('GET', '/pacientes?busca=jos%C3%A9&x=1');
+    afirmarIgual(['/pacientes', 'josé'], [$comBusca->path(), $comBusca->query('busca')], 'query decodificada e caminho limpo');
+    $casos++;
+    afirmarIgual(null, pedidoDeTeste('GET', '/pacientes')->query('busca'), 'parâmetro ausente é null');
+    $casos++;
+    afirmarIgual(null, pedidoDeTeste('GET', '/pacientes?busca[]=a')->query('busca'), 'parâmetro em forma de lista é ignorado');
+    $casos++;
+
     unset($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'], $_SERVER['CONTENT_TYPE']);
 
     return $casos;

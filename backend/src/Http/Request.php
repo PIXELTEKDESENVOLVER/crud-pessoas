@@ -21,6 +21,8 @@ final class Request
         private readonly string $path,
         private readonly array $headers,
         private readonly string $rawBody,
+        /** @var array<string, mixed> */
+        private readonly array $query = [],
     ) {
     }
 
@@ -34,6 +36,7 @@ final class Request
             $path === '/' ? $path : rtrim($path, '/'),
             self::headersFromServer($_SERVER),
             (string) file_get_contents('php://input'),
+            self::queryDe($uri),
         );
     }
 
@@ -45,6 +48,22 @@ final class Request
     public function path(): string
     {
         return $this->path;
+    }
+
+    /** Parâmetro da query string já decodificado; null se ausente ou se não for texto (ex.: busca[]=). */
+    public function query(string $nome): ?string
+    {
+        $valor = $this->query[$nome] ?? null;
+
+        return is_string($valor) ? $valor : null;
+    }
+
+    /** @return array<string, mixed> */
+    private static function queryDe(string $uri): array
+    {
+        parse_str((string) parse_url($uri, PHP_URL_QUERY), $query);
+
+        return $query;
     }
 
     public function header(string $name): ?string
