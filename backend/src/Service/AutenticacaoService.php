@@ -22,8 +22,12 @@ final class AutenticacaoService
 {
     public const DURACAO = '+8 hours';
 
-    /** Para e-mail desconhecido: um password_verify de qualquer jeito, para o tempo não entregar quais e-mails existem. */
-    private static ?string $hashDeEspera = null;
+    /**
+     * Para e-mail desconhecido: um password_verify contra este hash, com o mesmo custo de uma
+     * senha real, para o tempo não entregar quais e-mails existem. Fixo de propósito: gerar
+     * um por requisição dobrava o tempo desse caminho (e random_bytes com NUL quebra o bcrypt).
+     */
+    public const HASH_DE_ESPERA = '$2y$10$hIYvDg5ov.x3mIF19m5bqu6IkXn7DpvlKQfHuTrM5LSRejhwrKIee';
 
     private readonly Closure $gerarToken;
 
@@ -51,7 +55,7 @@ final class AutenticacaoService
         }
 
         $usuario = $this->repositorio->buscarPorEmail($email);
-        $hash = $usuario?->senhaHash() ?? (self::$hashDeEspera ??= password_hash(random_bytes(16), PASSWORD_DEFAULT));
+        $hash = $usuario?->senhaHash() ?? self::HASH_DE_ESPERA;
 
         if (!password_verify($senha, $hash) || $usuario === null) {
             throw new HttpException(401, 'credenciais_invalidas', 'E-mail ou senha incorretos.');

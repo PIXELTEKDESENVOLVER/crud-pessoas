@@ -156,7 +156,7 @@ docker compose logs -f frontend
 │   │   ├── index.php           # front controller (único arquivo acessível)
 │   │   └── .htaccess           # encaminha tudo para index.php
 │   ├── tests/                  # suítes sem PHPUnit, assertivas próprias
-│   │   ├── unidade.php         # runner: 524 casos, sem rede e sem banco em arquivo
+│   │   ├── unidade.php         # runner: 526 casos, sem rede e sem banco em arquivo
 │   │   ├── unidadeMysql.php    # os contratos de paciente, médico, consulta, painel e login contra o MySQL (Docker)
 │   │   ├── rodarIsolado.php    # sobe uma API com banco temporário e roda a suíte HTTP
 │   │   ├── rodar.php           # suíte HTTP: 119 casos
@@ -616,7 +616,7 @@ Nenhuma regra de negócio mudou para trocar de banco: o `PacienteService` depend
 ### 7.1 Suítes automatizadas (sem PHPUnit)
 
 ```bash
-docker compose --profile testes run --rm unidade           # 524 casos, sem rede e sem banco em arquivo
+docker compose --profile testes run --rm unidade           # 526 casos, sem rede e sem banco em arquivo
 docker compose --profile testes run --rm unidade-mysql     # 108 casos: os contratos de paciente, médico, consulta, painel e login contra o MySQL
 docker compose --profile testes run --rm testes            # 119 casos HTTP, numa API própria com banco temporário
 docker compose --profile testes run --rm frontend-testes   # 207 casos do navegador, sem instalar nada

@@ -54,6 +54,11 @@ function testeAutenticacao(): int
     $casos++;
     afirmarIgual('401 credenciais_invalidas', erroDeAutenticacao(static fn () => $outro->entrar(['email' => 'recepcao@clinica.local', 'senha' => 'errada'])), 'senha errada: 401');
     afirmarIgual('401 credenciais_invalidas', erroDeAutenticacao(static fn () => $outro->entrar(['email' => 'ninguem@clinica.local', 'senha' => 'recepcao123'])), 'e-mail desconhecido: o mesmo 401');
+    // Revisão final: o hash de espera é fixo. Antes, password_hash(random_bytes(16)) lançava
+    // ValueError (byte NUL) em ~6% dos e-mails desconhecidos e ainda deixava esse caminho mais lento.
+    afirmarIgual('bcrypt', password_get_info(AutenticacaoService::HASH_DE_ESPERA)['algoName'], 'o hash de espera é um bcrypt pronto');
+    afirmarIgual(PASSWORD_DEFAULT === PASSWORD_BCRYPT, !password_needs_rehash(AutenticacaoService::HASH_DE_ESPERA, PASSWORD_DEFAULT), 'com o mesmo custo do password_hash padrão');
+    $casos += 2;
     afirmarIgual('422 email,senha', erroDeAutenticacao(static fn () => $outro->entrar([])), 'corpo vazio: 422 nos dois campos');
     afirmarIgual('422 senha', erroDeAutenticacao(static fn () => $outro->entrar(['email' => 'a@b', 'senha' => ['x']])), 'senha que não é texto: 422');
     $casos += 4;
