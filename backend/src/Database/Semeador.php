@@ -4,17 +4,29 @@ declare(strict_types=1);
 
 namespace App\Database;
 
+use App\Domain\Consulta;
 use App\Domain\Cpf;
+use App\Domain\FiltroConsultas;
+use App\Domain\Horario;
 use App\Domain\Medico;
 use App\Domain\Paciente;
+use App\Repository\ConsultaRepository;
 use App\Repository\MedicoRepository;
 use App\Repository\PacienteRepository;
+use App\Tempo\Relogio;
+use DateTimeImmutable;
 
 /**
  * Dados de demonstração, para o sistema não abrir vazio na apresentação.
  * Todos fictícios (LGPD): os CPFs passam no dígito verificador, mas não
  * pertencem a ninguém deste cadastro. Cada tabela só é semeada quando está
- * vazia, independente da outra (um banco da 2b ganha os médicos sem duplicar pacientes).
+ * vazia, independente das outras (um banco da 2b ganha os médicos sem duplicar
+ * pacientes; um banco da Etapa 3 ganha as consultas).
+ *
+ * As consultas são geradas sem sorteio, a partir do relógio: de hoje − 30 a
+ * hoje + 14 dias, uma por médico ativo por dia e três hoje, na grade da
+ * clínica (segunda a sábado, 07:00–18:30, de 30 em 30 minutos), com o status
+ * que combina com o tempo. Num domingo a clínica não abre: não há consultas hoje.
  */
 final class Semeador
 {
@@ -75,16 +87,104 @@ final class Semeador
         ['Sílvia Moura', '23456', 'SC', 'Psiquiatria', false],
     ];
 
+    private const DIAS_ATRAS = 30;
+    private const DIAS_A_FRENTE = 14;
+
+    /** 07:00 a 18:30, de 30 em 30 minutos: 24 vagas por dia. */
+    private const VAGAS_POR_DIA = 24;
+
+    /** Status por fase, em rodízio. */
+    private const STATUS_PASSADO = ['realizada', 'realizada', 'realizada', 'faltou', 'cancelada'];
+    private const STATUS_HOJE_JA_PASSOU = ['realizada', 'faltou', 'confirmada'];
+    private const STATUS_HOJE_AINDA_VEM = ['agendada', 'confirmada'];
+    private const STATUS_FUTURO = ['agendada', 'agendada', 'agendada', 'cancelada'];
+
     public function __construct(
         private readonly PacienteRepository $pacientes,
         private readonly MedicoRepository $medicos,
+        private readonly ConsultaRepository $consultas,
+        private readonly Relogio $relogio,
     ) {
     }
 
-    /** @return array{pacientes: int, medicos: int} quantos de cada foram criados */
+    /** @return array{pacientes: int, medicos: int, consultas: int} quantos de cada foram criados */
     public function semear(): array
     {
-        return ['pacientes' => $this->semearPacientes(), 'medicos' => $this->semearMedicos()];
+        return [
+            'pacientes' => $this->semearPacientes(),
+            'medicos' => $this->semearMedicos(),
+            'consultas' => $this->semearConsultas(),
+        ];
+    }
+
+    private function semearConsultas(): int
+    {
+        $pacientes = $this->pacientes->todos();
+        $medicos = $this->medicos->todos(true);
+
+        if ($this->consultas->listar(new FiltroConsultas()) !== [] || $pacientes === [] || $medicos === []) {
+            return 0;
+        }
+
+        $agora = $this->relogio->agora();
+        $hoje = $agora->setTime(0, 0);
+        $contador = 0;
+        $criadas = 0;
+
+        for ($deslocamento = -self::DIAS_ATRAS; $deslocamento <= self::DIAS_A_FRENTE; $deslocamento++) {
+            $dia = $hoje->modify(sprintf('%+d days', $deslocamento));
+
+            if ($dia->format('N') === '7') {
+                continue;
+            }
+
+            foreach (array_values($medicos) as $indice => $medico) {
+                foreach (self::vagasDoMedico($deslocamento, $indice) as $vaga) {
+                    $horario = Horario::de($dia->modify(sprintf('+%d minutes', 7 * 60 + $vaga * 30))->format('Y-m-d H:i'));
+                    $paciente = $pacientes[$contador % count($pacientes)];
+                    $status = self::statusPara($deslocamento, $horario->momento() < $agora, $contador);
+                    $contador++;
+
+                    // Com poucos pacientes cadastrados, o rodízio pode repetir alguém na mesma vaga.
+                    if ($this->consultas->pacienteOcupado((int) $paciente->id(), $horario)) {
+                        continue;
+                    }
+
+                    $this->consultas->criar(new Consulta(null, (int) $paciente->id(), (int) $medico->id(), $horario, $status));
+                    $criadas++;
+                }
+            }
+        }
+
+        return $criadas;
+    }
+
+    /**
+     * Índices de vaga (0 = 07:00, 23 = 18:30). Hoje são três por médico, uma em cada
+     * período (manhã cedo, fim da manhã, tarde), deslocadas meia hora por médico;
+     * nos outros dias, uma só, espalhada pela grade.
+     *
+     * @return list<int>
+     */
+    private static function vagasDoMedico(int $deslocamento, int $indice): array
+    {
+        if ($deslocamento === 0) {
+            return [1 + $indice, 8 + $indice, 14 + $indice];
+        }
+
+        return [(($deslocamento + self::DIAS_ATRAS) * 5 + $indice * 7) % self::VAGAS_POR_DIA];
+    }
+
+    private static function statusPara(int $deslocamento, bool $jaPassou, int $contador): string
+    {
+        $opcoes = match (true) {
+            $deslocamento < 0 => self::STATUS_PASSADO,
+            $deslocamento > 0 => self::STATUS_FUTURO,
+            $jaPassou => self::STATUS_HOJE_JA_PASSOU,
+            default => self::STATUS_HOJE_AINDA_VEM,
+        };
+
+        return $opcoes[$contador % count($opcoes)];
     }
 
     private function semearMedicos(): int

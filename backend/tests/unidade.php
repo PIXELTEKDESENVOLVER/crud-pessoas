@@ -48,6 +48,7 @@ $testes = [
     'configuração' => 'testeConfiguracao',
     'esquema' => 'testeEsquema',
     'semeador' => 'testeSemeador',
+    'semeador de consultas' => 'testeSemeadorDeConsultas',
     'cpf' => 'testeCpf',
     'validação' => 'testeValidacao',
     'validação de médico' => 'testeValidacaoMedico',
