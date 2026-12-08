@@ -120,6 +120,32 @@ function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relo
         'recebi ' . $erro::class,
     );
     $casos++;
+    // O ErrorHandler só vira cpf_conflict se a mensagem do banco citar o CPF.
+    $mensagem = $erro instanceof PDOException ? strtolower($erro->getMessage()) : '';
+    afirmar(
+        "[$onde] e a mensagem do banco cita o CPF como duplicado (23000)",
+        $erro instanceof PDOException && (string) $erro->getCode() === '23000' && str_contains($mensagem, 'cpf')
+            && (str_contains($mensagem, 'unique') || str_contains($mensagem, 'duplicate')),
+        'recebi ' . $mensagem,
+    );
+    $casos++;
+
+    // Letras fora da tabela de acentos e pontuação: a ordem é a dos bytes
+    // de nome_busca nos três repositórios (o MySQL não pode "dobrar" o Ł).
+    foreach ([
+        ['Łukasz Nowak', '12345678062'],
+        ['Marta Dias', '23456789173'],
+        ["D-Ávila Costa", '34567891228'],
+        ["D'Ávila Costa", '45678912364'],
+    ] as [$nome, $cpf]) {
+        $repositorio->criar(new Pessoa(null, $nome, new Cpf($cpf), 'SP-1', 'Mãe'));
+    }
+    afirmarIgual(
+        ['Álvaro Reis', 'ana Clara', "D'Ávila Costa", 'D-Ávila Costa', 'Érica Melo', 'Marta Dias', 'Zeca Prado', 'Łukasz Nowak'],
+        array_map(static fn (Pessoa $p): string => $p->nome(), $repositorio->todos()),
+        "[$onde] ordem por bytes de nome_busca, igual em todos os bancos",
+    );
+    $casos++;
 
     return $casos;
 }

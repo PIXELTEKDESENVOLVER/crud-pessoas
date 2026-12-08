@@ -5,7 +5,8 @@
 CREATE TABLE IF NOT EXISTS pessoas (
     id             INT AUTO_INCREMENT PRIMARY KEY,
     nome           VARCHAR(120) NOT NULL,
-    nome_busca     VARCHAR(120) NOT NULL,
+    -- utf8mb4_bin: ordena pelos bytes, como o SQLite (sem "dobrar" Ł, ß, ø...).
+    nome_busca     VARCHAR(120) COLLATE utf8mb4_bin NOT NULL,
     cpf            CHAR(11) NOT NULL,
     rg             VARCHAR(20) NOT NULL,
     nome_genitora  VARCHAR(120) NOT NULL,

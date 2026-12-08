@@ -72,9 +72,10 @@ cria o banco, a API cria as tabelas e grava os dados de demonstração.
 **Sem Docker (Windows, com PHP 8.3):** `.\iniciar.ps1` sobe a API e o site com o servidor
 embutido do PHP e um SQLite em `backend/var/clinica.sqlite`.
 
-> **Dados antigos.** Bancos criados antes da Etapa 1a não têm a coluna `nome_busca`, e a API
-> se recusa a usá-los com uma mensagem clara. Os dados são todos de demonstração: apague
-> `backend/var/` (sem Docker) ou rode `docker compose down -v` (com Docker).
+> **Dados antigos.** O SQLite local agora é `backend/var/clinica.sqlite`; o antigo
+> `pessoas.sqlite` é simplesmente ignorado (pode apagar `backend/var/`). Se `DB_PATH` apontar
+> para um banco sem a coluna `nome_busca`, o `init-db` para com uma mensagem clara. No Docker,
+> depois de mudar o esquema, rode `docker compose down -v`: os dados são de demonstração.
 
 Variáveis de ambiente da API:
 
@@ -122,16 +123,16 @@ docker compose logs -f frontend
 │   │   ├── index.php           # front controller (único arquivo acessível)
 │   │   └── .htaccess           # encaminha tudo para index.php
 │   ├── tests/                  # suítes sem PHPUnit, assertivas próprias
-│   │   ├── unidade.php         # runner: 136 casos, sem rede e sem banco em arquivo
+│   │   ├── unidade.php         # runner: 142 casos, sem rede e sem banco em arquivo
 │   │   ├── unidadeMysql.php    # o contrato do repositório contra o MySQL (Docker)
 │   │   ├── rodarIsolado.php    # sobe uma API com banco temporário e roda a suíte HTTP
 │   │   ├── rodar.php           # suíte HTTP: 54 casos
-│   │   ├── contrato.php        # 17 promessas de PessoaRepository, rodadas 2×
+│   │   ├── contrato.php        # 22 promessas de PessoaRepository, rodadas 3×
 │   │   ├── repositorioEmMemoria.php # dublê que prova o contrato sem SQL
 │   │   ├── assertivas.php      # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── http.php            # cliente HTTP mínimo (sem curl)
 │   │   ├── apoioHttp.php       # pedido à API, CPF novo, pessoa descartável
-│   │   ├── grupos/             # cpf, validação, resultado, rotas, serviço, erros
+│   │   ├── grupos/             # relógio, nome de busca, configuração, esquema, semeador, cpf, validação, ...
 │   │   └── casos/              # HTTP: crud e protocolo (CORS, 405, JSON)
 │   └── src/
 │       ├── autoload.php        # autoload PSR-4 sem Composer
@@ -149,7 +150,7 @@ docker compose logs -f frontend
 │   ├── Dockerfile              # httpd:2.4-alpine
 │   ├── package.json            # só metadados + script de teste (sem dependências)
 │   ├── tests/                  # suíte do navegador, sem npm install
-│   │   ├── rodar.js            # runner: 56 casos (cpf, validação, api, máscara)
+│   │   ├── rodar.js            # runner: 64 casos (cpf, validação, api, formulário, resumo)
 │   │   ├── assertivas.js       # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   └── grupos/             # cpf, validação, api, formulário
 │   └── public/
@@ -174,7 +175,7 @@ docker compose logs -f frontend
 - `Domain/Pessoa` não conhece HTTP nem SQL; `PessoaValidator` devolve um `ValidationResult` (dados + erros);
 - `Controller` só converte HTTP em chamadas de serviço;
 - `Service` aplica regras (validação, CPF único) e depende de `PessoaRepository` e `PessoaValidatorInterface`;
-- `Repository` é uma interface; `PdoPessoaRepository` é a implementação SQLite.
+- `Repository` é uma interface; `PdoPessoaRepository` é a implementação PDO (SQLite e MySQL).
   Trocar banco = criar outra implementação e mudar uma linha do `Bootstrap`.
 - `Http/ErrorHandler` é o único lugar que transforma exceções em JSON de erro;
 - `Http/PessoaPresenter` é o único lugar que define o formato de saída de uma pessoa.
@@ -328,7 +329,9 @@ Para o mesmo SQL servir aos dois bancos:
   no formato ISO 8601. Nos testes, um `RelogioFixo` prende a hora.
 - **Ordenação sem acento igual nos dois.** O SQLite só ignora maiúsculas em ASCII; o MySQL
   ignora também acentos. A coluna `nome_busca` guarda o nome já normalizado pelo PHP
-  (`Domain\NomeBusca`), e o `ORDER BY` usa ela.
+  (`Domain\NomeBusca`), e o `ORDER BY` usa ela. No MySQL essa coluna usa `utf8mb4_bin`
+  (compara bytes, como o SQLite), para que letras fora da tabela de acentos (Ł, ß, ø) e
+  pontuação (`D'Ávila`, `D-Ávila`) também caiam na mesma ordem.
 - **O mesmo contrato passa nos três:** `tests/contrato.php` roda contra o SQLite em memória, o
   dublê em memória e o MySQL (`unidade-mysql`).
 
@@ -359,7 +362,7 @@ Nenhuma regra de negócio mudou para trocar de banco: o `PessoaService` depende 
 ### 7.1 Suítes automatizadas (sem PHPUnit)
 
 ```bash
-docker compose --profile testes run --rm unidade           # 136 casos, sem rede e sem banco em arquivo
+docker compose --profile testes run --rm unidade           # 142 casos, sem rede e sem banco em arquivo
 docker compose --profile testes run --rm unidade-mysql     # o contrato do repositório contra o MySQL
 docker compose --profile testes run --rm testes            # 54 casos HTTP, numa API própria com banco temporário
 docker compose --profile testes run --rm frontend-testes   # 64 casos do navegador, sem instalar nada
@@ -385,7 +388,7 @@ embutido do PHP com um SQLite temporário e o relógio fixo (`APP_ENV=teste`), r
 | `rotas` | 7 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller |
 | `serviço` | 19 | CPF único, 404 antes de validar, atualizar sem trocar o próprio CPF |
 | `erros` | 15 | 422/405/404/400/409/500, `fields`, `Allow`, `UNIQUE` de CPF e 23000 que não é CPF |
-| `contrato` | 19 × 3 | as **mesmas** promessas passam no `PdoPessoaRepository` (SQLite e MySQL) e no dublê em memória, incluindo data do relógio e ordenação sem acento |
+| `contrato` | 22 × 3 | as **mesmas** promessas passam no `PdoPessoaRepository` (SQLite e MySQL) e no dublê em memória, incluindo data do relógio, ordenação sem acento e mensagem de CPF duplicado |
 | `relógio` | 4 | relógio fixo, fuso da clínica e carimbo em UTC |
 | `nome de busca` | 4 | minúsculas, sem acento, espaços simples |
 | `configuração` | 7 | `DB_DRIVER`, `DB_*`, `RELOGIO_FIXO` só em `APP_ENV=teste`, chaves estrangeiras no SQLite |
@@ -399,7 +402,7 @@ diferente (`Application/JSON` é aceito), id não numérico (404 da rota, sem to
 CORS (preflight, origem permitida e origem estranha) e `Content-Type`/`nosniff`. Cada teste cria
 a própria pessoa com um CPF válido e inédito e apaga no fim, então a suíte pode rodar num banco com dados.
 
-O contrato é o motivo de existir o dublê: as duas implementações passam pelos mesmos 17 casos,
+O contrato é o motivo de existir o dublê: as duas implementações passam pelos mesmos 22 casos,
 o que transforma "respeita a interface" em algo verificado, e não apenas afirmado.
 
 A suíte do frontend importa os módulos ES reais (`cpf.js`, `validador.js`, `api.js`,
@@ -465,7 +468,7 @@ exclusão, `404` após exclusão e rota inexistente.
 | --------- | --------------------------------------------------------- |
 | **SRP**   | `Controller` (HTTP ↔ serviço), `Service` (regras), `Repository` (SQL), `Http/ErrorHandler` (exceções → JSON), `Http/PessoaPresenter` (entidade → contrato), `Routes` (tabela de rotas); no frontend, `ui/formulario.js`, `ui/tabela.js` e `ui/mensagens.js` |
 | **OCP**   | `Router::map()` aceita qualquer verbo (novo verbo não exige editar o roteador); hierarquia de `Exception` extensível; `PessoaRepository` aceita novas implementações |
-| **LSP**   | `PessoaRepository` tem duas implementações — `PdoPessoaRepository` e o dublê `PessoaRepositoryEmMemoria` — que passam no mesmo `tests/contrato.php` (17 casos cada, incluindo ordenação e CPF único); `MethodNotAllowedException` só acrescenta dados ao contrato de `HttpException` |
+| **LSP**   | `PessoaRepository` tem duas implementações — `PdoPessoaRepository` e o dublê `PessoaRepositoryEmMemoria` — que passam no mesmo `tests/contrato.php` (22 casos cada, incluindo ordenação e CPF único); `MethodNotAllowedException` só acrescenta dados ao contrato de `HttpException` |
 | **ISP**   | `PessoaValidatorInterface` expõe só `validar()`; `PessoaRepository` expõe só as operações usadas pelo serviço — o dublê de teste implementa a interface inteira em ~80 linhas, sem stub vazio |
 | **DIP**   | `Service` depende de `PessoaValidatorInterface` + `PessoaRepository`; `Cors` apenas **devolve** cabeçalhos (quem escreve é o `ResponseEmitter`); no frontend, `criarPessoasApi({ baseUrl, fetchImpl })` permite injetar o `fetch` |
 
@@ -498,5 +501,6 @@ em `backend/tests/grupos/erros.php` — se o handler mudar, o teste avisa.
 | Erro de CORS no console                 | origem fora de `CORS_ALLOWED_ORIGINS`                        |
 | Porta 8080/8081 em uso                  | altere o mapeamento no `docker-compose.yml` e a porta em `js/config.js` |
 | `localhost` fica carregando (Windows)   | o WSL pode ocupar `localhost` no IPv6; abra <http://127.0.0.1:8080> (o front chama a API no mesmo host) |
+| Aberto por IP da rede dá erro de CORS   | inclua a origem (ex.: `http://192.168.0.10:8080`) em `CORS_ALLOWED_ORIGINS` |
 | Alterações não aparecem                 | rebuild: `docker compose up --build`                         |
 | Quero começar com banco vazio           | `docker compose down -v && docker compose up --build`        |

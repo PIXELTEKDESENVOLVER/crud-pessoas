@@ -25,7 +25,8 @@ if ($config->driver === 'sqlite') {
     }
 }
 
-$tentativas = 15;
+// Só o MySQL (outro contêiner) pode demorar a subir; SQLite falha de cara.
+$tentativas = $config->driver === 'mysql' ? 15 : 1;
 
 for ($tentativa = 1; ; $tentativa++) {
     try {
