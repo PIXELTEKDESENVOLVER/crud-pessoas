@@ -1,4 +1,4 @@
-import { ApiError, criarConsultasApi, mensagemDoCampo, criarEspecialidadesApi, criarMedicosApi, criarPacientesApi } from '../../public/js/api.js';
+import { ApiError, criarConsultasApi, mensagemDoCampo, criarEspecialidadesApi, criarMedicosApi, criarPacientesApi, criarPainelApi } from '../../public/js/api.js';
 import { afirmar, afirmarContem, afirmarIgual, capturar } from '../assertivas.js';
 
 const BASE = 'http://api.teste';
@@ -68,6 +68,20 @@ export async function testeApi() {
     'médicos: lista, só ativos, atualizar; e especialidades',
   );
   casos += 1;
+
+  // Etapa 5: o painel é um GET só, e devolve o "data".
+  const pedidosPainel = [];
+  const painel = criarPainelApi({
+    baseUrl: BASE,
+    fetchImpl: async (url, opcoes) => {
+      pedidosPainel.push(`${opcoes.method} ${url}`);
+
+      return resposta({ data: { consultas_hoje: 3 } });
+    },
+  });
+  afirmarIgual({ consultas_hoje: 3 }, await painel.buscar(), 'painelApi.buscar devolve o data');
+  afirmarIgual([`GET ${BASE}/painel`], pedidosPainel, 'com GET /painel');
+  casos += 2;
 
   // Etapa 4: consultas, com filtros na query (vazios omitidos) e PATCH de status.
   const pedidosConsultas = [];

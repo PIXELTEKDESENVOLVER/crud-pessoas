@@ -132,7 +132,9 @@ export function criarEtiquetaStatus(status) {
 
 /** `aoMudarStatus(consulta, novoStatus)`; `agora` decide quais botões aparecem. */
 export function renderizarLista(consultas, aoMudarStatus, agora) {
-  elemento('#corpo-tabela').replaceChildren(...consultas.map((consulta) => criarLinha(consulta, aoMudarStatus, agora)));
+  elemento('#corpo-tabela').replaceChildren(
+    ...consultas.map((consulta) => criarLinhaConsulta(consulta, acoesPermitidas(consulta, agora), aoMudarStatus)),
+  );
   elemento('#estado-vazio').hidden = consultas.length > 0;
   elemento('#contador').textContent = consultas.length === 1 ? '1 consulta neste dia.' : `${consultas.length} consultas neste dia.`;
 }
@@ -144,7 +146,12 @@ function criarCelula(conteudo) {
   return celula;
 }
 
-function criarLinha(consulta, aoMudarStatus, agora) {
+/**
+ * Uma linha de consulta (hora, paciente, médico, situação e botões). `acoes` são
+ * os status de destino já decididos por quem chama: a agenda passa
+ * acoesPermitidas, o painel passa acoesRapidas.
+ */
+export function criarLinhaConsulta(consulta, acoes, aoMudarStatus) {
   const linha = document.createElement('tr');
   const medico = document.createElement('span');
   medico.textContent = consulta.medico.nome;
@@ -160,17 +167,17 @@ function criarLinha(consulta, aoMudarStatus, agora) {
     criarCelula(consulta.paciente.nome),
     criarCelula(celulaMedico),
     criarCelula(criarEtiquetaStatus(consulta.status)),
-    criarCelulaAcoes(consulta, aoMudarStatus, agora),
+    criarCelulaAcoes(consulta, acoes, aoMudarStatus),
   );
 
   return linha;
 }
 
-function criarCelulaAcoes(consulta, aoMudarStatus, agora) {
+function criarCelulaAcoes(consulta, acoes, aoMudarStatus) {
   const grupo = document.createElement('div');
   grupo.className = 'grupo-acoes';
 
-  acoesPermitidas(consulta, agora).forEach((destino) => {
+  acoes.forEach((destino) => {
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.className = destino === 'cancelada' ? 'botao-acao botao-acao--perigo' : 'botao-acao';

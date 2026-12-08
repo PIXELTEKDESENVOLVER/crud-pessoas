@@ -212,6 +212,20 @@ else
   falhas=$((falhas + 1))
 fi
 
+echo "== 14. Painel =="
+painel=$(curl -s -w '\n%{http_code}' "$API_URL/painel")
+status=${painel##*$'\n'}
+verificar_status 'GET /painel' '200' "$status"
+
+for chave in consultas_hoje aguardando realizadas_hoje taxa_faltas_mes total_pacientes agenda_hoje por_especialidade; do
+  if printf '%s' "$painel" | grep -q "\"$chave\""; then
+    echo "  [OK]   /painel traz \"$chave\""
+  else
+    echo "  [FALHA] /painel sem \"$chave\""
+    falhas=$((falhas + 1))
+  fi
+done
+
 if [ "$falhas" -gt 0 ]; then
   echo
   echo "Resultado: $falhas verificação(ões) com falha."

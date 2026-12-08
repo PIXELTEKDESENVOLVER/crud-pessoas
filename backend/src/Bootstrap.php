@@ -8,6 +8,7 @@ use App\Config\Config;
 use App\Controller\ConsultaController;
 use App\Controller\MedicoController;
 use App\Controller\PacienteController;
+use App\Controller\PainelController;
 use App\Domain\MedicoValidator;
 use App\Database\Connection;
 use App\Domain\PacienteValidator;
@@ -19,10 +20,12 @@ use App\Http\Router;
 use App\Repository\PdoMedicoRepository;
 use App\Repository\PdoPacienteRepository;
 use App\Repository\PdoConsultaRepository;
+use App\Repository\PdoPainelRepository;
 use App\Domain\ConsultaValidator;
 use App\Service\ConsultaService;
 use App\Service\MedicoService;
 use App\Service\PacienteService;
+use App\Service\PainelService;
 use Throwable;
 
 /**
@@ -63,6 +66,7 @@ final class Bootstrap
             fn (): PacienteController => new PacienteController($this->pacienteService()),
             fn (): MedicoController => new MedicoController($this->medicoService()),
             fn (): ConsultaController => new ConsultaController($this->consultaService()),
+            fn (): PainelController => new PainelController($this->painelService()),
         );
 
         return $router;
@@ -101,5 +105,13 @@ final class Bootstrap
             new ConsultaValidator($relogio),
             $relogio,
         );
+    }
+
+    private function painelService(): PainelService
+    {
+        $relogio = Config::relogio();
+        $pdo = Connection::create(Config::banco());
+
+        return new PainelService(new PdoPainelRepository($pdo), new PdoConsultaRepository($pdo, $relogio), $relogio);
     }
 }

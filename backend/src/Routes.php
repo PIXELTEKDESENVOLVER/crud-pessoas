@@ -7,6 +7,7 @@ namespace App;
 use App\Controller\ConsultaController;
 use App\Controller\MedicoController;
 use App\Controller\PacienteController;
+use App\Controller\PainelController;
 use App\Domain\Especialidades;
 use App\Http\Request;
 use App\Http\Response;
@@ -27,8 +28,9 @@ final class Routes
      * @param callable(): PacienteController $controller
      * @param callable(): MedicoController $medicos
      * @param callable(): ConsultaController $consultas
+     * @param callable(): PainelController $painel
      */
-    public static function register(Router $router, callable $controller, callable $medicos, callable $consultas): void
+    public static function register(Router $router, callable $controller, callable $medicos, callable $consultas, callable $painel): void
     {
         $router->get('/health', static fn (): Response => Response::json(['status' => 'ok']));
 
@@ -78,5 +80,7 @@ final class Routes
             '/consultas/{id:int}/status',
             static fn (Request $request, array $params): Response => $consultas()->mudarStatus($request, (int) $params['id']),
         );
+
+        $router->get('/painel', static fn (): Response => $painel()->show());
     }
 }

@@ -17,6 +17,7 @@ use App\Database\Esquema;
 use App\Repository\PdoConsultaRepository;
 use App\Repository\PdoMedicoRepository;
 use App\Repository\PdoPacienteRepository;
+use App\Repository\PdoPainelRepository;
 use App\Tempo\RelogioDoSistema;
 use App\Tempo\RelogioFixo;
 
@@ -26,6 +27,7 @@ require_once __DIR__ . '/apoioPaciente.php';
 require_once __DIR__ . '/contrato.php';
 require_once __DIR__ . '/contratoMedico.php';
 require_once __DIR__ . '/contratoConsulta.php';
+require_once __DIR__ . '/contratoPainel.php';
 
 const BANCO_DE_TESTE = 'clinica_teste';
 
@@ -75,6 +77,18 @@ try {
     );
     $casos += $deConsulta;
     echo "ok    contrato de consulta: mysql ($deConsulta casos)\n";
+
+    // O painel conta tudo o que há nas tabelas: começa de novo, vazio.
+    recriarTabelas($pdo);
+    $doPainel = contratoPainel(
+        new PdoPainelRepository($pdo),
+        new PdoConsultaRepository($pdo, $relogio),
+        new PdoPacienteRepository($pdo, $relogio),
+        new PdoMedicoRepository($pdo, $relogio),
+        'mysql',
+    );
+    $casos += $doPainel;
+    echo "ok    contrato do painel: mysql ($doPainel casos)\n";
 } catch (Throwable $erro) {
     $falhas++;
     echo "FALHA contrato: mysql\n      " . str_replace("\n", "\n      ", $erro->getMessage()) . "\n";
@@ -82,6 +96,6 @@ try {
 
 $duracao = (hrtime(true) - $inicio) / 1e6;
 
-echo "\n3 grupos, $casos casos, $falhas falha(s) em " . number_format($duracao, 1, ',', '.') . " ms\n";
+echo "\n4 grupos, $casos casos, $falhas falha(s) em " . number_format($duracao, 1, ',', '.') . " ms\n";
 
 exit($falhas === 0 ? 0 : 1);

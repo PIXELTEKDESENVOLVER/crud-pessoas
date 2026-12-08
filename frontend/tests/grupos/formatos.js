@@ -1,5 +1,5 @@
 import {
-  calcularIdade, exibirConvenio, formatarCrm, formatarDataHoraConsulta, formatarHora, formatarTelefone, rotuloStatus,
+  calcularIdade, exibirConvenio, formatarCrm, formatarDataHora, formatarDataHoraConsulta, formatarHora, formatarTaxa, formatarTelefone, rotuloStatus,
 } from '../../public/js/formatos.js';
 import { validarPaciente } from '../../public/js/validador.js';
 import { afirmarIgual } from '../assertivas.js';
@@ -13,6 +13,13 @@ export function testeFormatos() {
     [rotuloStatus('cancelada'), 'Cancelada', 'status cancelada'],
     [rotuloStatus('faltou'), 'Faltou', 'status faltou'],
     [formatarHora('2026-12-08 14:30:00'), '14:30', 'hora da consulta'],
+    [formatarTaxa(null), '—', 'taxa sem base: traço'],
+    [formatarTaxa(0.1667), '16,7%', 'taxa em % com uma casa e vírgula'],
+    [formatarTaxa(0), '0,0%', 'taxa zero'],
+    [formatarTaxa(1), '100,0%', 'taxa cheia'],
+    [formatarDataHora(null), '—', 'sem data mostra traço'],
+    [formatarDataHora('não é data'), '—', 'data inválida mostra traço'],
+    [formatarDataHora(new Date(2026, 11, 6, 8, 30, 0).toISOString()), '06/12/2026 às 08:30', 'data e hora do cadastro em pt-BR'],
     [formatarDataHoraConsulta('2026-12-08 14:30:00'), '08/12/2026 14:30', 'data e hora da consulta'],
     [formatarCrm('123456', 'SP'), 'CRM/SP 123456', 'CRM exibido como CRM/UF número'],
     [formatarCrm('0123', 'rj'), 'CRM/RJ 0123', 'UF em maiúsculas e zero à esquerda mantido'],

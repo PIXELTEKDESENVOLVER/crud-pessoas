@@ -34,6 +34,7 @@ function testeRotas(): int
 
     $construcoesDeMedico = 0;
     $construcoesDeConsulta = 0;
+    $construcoesDePainel = 0;
 
     Routes::register(
         $router,
@@ -51,6 +52,11 @@ function testeRotas(): int
             $construcoesDeConsulta++;
 
             throw new DomainException('fábrica de consulta chamada');
+        },
+        static function () use (&$construcoesDePainel): never {
+            $construcoesDePainel++;
+
+            throw new UnexpectedValueException('fábrica do painel chamada');
         },
     );
 
@@ -99,6 +105,23 @@ function testeRotas(): int
     afirmarIgual(200, $health->status, '/health responde 200');
     $casos++;
     afirmarIgual(0, $construcoes, '/health não constrói o controller nem abre PDO');
+    $casos++;
+    afirmarIgual(0, $construcoesDePainel, 'nem /health nem as outras rotas constroem o painel');
+    $casos++;
+
+    // Etapa 5: GET /painel usa a sua fábrica, uma vez; outro verbo dá 405.
+    afirmar(
+        'GET /painel chama a fábrica do painel',
+        capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/painel'))) instanceof UnexpectedValueException
+            && $construcoesDePainel === 1,
+    );
+    $casos++;
+    $postPainel = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('POST', '/painel')));
+    afirmarIgual(
+        ['GET'],
+        $postPainel instanceof App\Exception\MethodNotAllowedException ? $postPainel->allowedMethods() : get_debug_type($postPainel),
+        'POST /painel dá 405 com Allow: GET',
+    );
     $casos++;
 
     $ausente = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/pacientes/abc')));

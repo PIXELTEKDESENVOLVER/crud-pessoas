@@ -158,9 +158,19 @@ export function criarConsultasApi(opcoes = {}) {
   };
 }
 
+/** Cliente de /painel: os números do dashboard num GET só. */
+export function criarPainelApi(opcoes = {}) {
+  const request = criarRequisicao(opcoes);
+
+  return {
+    buscar: async () => (await request('/painel')).data,
+  };
+}
+
 /** Instâncias usadas pela aplicação, com a configuração padrão. */
 export const pacientesApi = criarPacientesApi();
 export const medicosApi = criarMedicosApi();
 export const especialidadesApi = criarEspecialidadesApi();
 export const consultasApi = criarConsultasApi();
+export const painelApi = criarPainelApi();
 

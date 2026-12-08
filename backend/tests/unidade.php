@@ -20,6 +20,7 @@ require_once __DIR__ . '/contrato.php';
 require_once __DIR__ . '/contratoMedico.php';
 require_once __DIR__ . '/consultaEmMemoria.php';
 require_once __DIR__ . '/contratoConsulta.php';
+require_once __DIR__ . '/contratoPainel.php';
 
 foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {
     require_once $arquivo;
@@ -66,6 +67,7 @@ $testes = [
     'serviço de consulta' => 'testeServicoConsulta',
     'erros de médico' => 'testeErrosDeMedico',
     'erros de consulta' => 'testeErrosDeConsulta',
+    'painel' => 'testePainel',
     'contrato: SQLite' => static fn (): int
         => contrato(new App\Repository\PdoPacienteRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite', relogioDeTeste()),
     'contrato: memória' => static fn (): int
@@ -93,6 +95,17 @@ $testes = [
             $medicos,
             'memória',
             relogioDeTeste(),
+        );
+    },
+    'contrato do painel: SQLite' => static function (): int {
+        $pdo = bancoEmMemoria();
+
+        return contratoPainel(
+            new App\Repository\PdoPainelRepository($pdo),
+            new App\Repository\PdoConsultaRepository($pdo, relogioDeTeste()),
+            new App\Repository\PdoPacienteRepository($pdo, relogioDeTeste()),
+            new App\Repository\PdoMedicoRepository($pdo, relogioDeTeste()),
+            'sqlite',
         );
     },
 ];
