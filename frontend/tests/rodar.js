@@ -6,6 +6,7 @@ import { testeGrafico } from './grupos/grafico.js';
 import { testeHorarios } from './grupos/horarios.js';
 import { testeMenu } from './grupos/menu.js';
 import { testeNavegacao } from './grupos/navegacao.js';
+import { testeSessao } from './grupos/sessao.js';
 import { testeUltimaResposta } from './grupos/ultimaResposta.js';
 import { testeValidacao } from './grupos/validacao.js';
 import { testeValidacaoConsulta } from './grupos/validacaoConsulta.js';
@@ -35,6 +36,7 @@ const testes = [
   ['horários', testeHorarios],
   ['validação de consulta', testeValidacaoConsulta],
   ['gráfico', testeGrafico],
+  ['sessão', testeSessao],
 ];
 
 const inicio = performance.now();

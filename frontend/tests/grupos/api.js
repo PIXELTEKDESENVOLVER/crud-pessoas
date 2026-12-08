@@ -1,4 +1,4 @@
-import { ApiError, criarConsultasApi, mensagemDoCampo, criarEspecialidadesApi, criarMedicosApi, criarPacientesApi, criarPainelApi } from '../../public/js/api.js';
+import { ApiError, criarAutenticacaoApi, criarConsultasApi, mensagemDoCampo, criarEspecialidadesApi, criarMedicosApi, criarPacientesApi, criarPainelApi } from '../../public/js/api.js';
 import { afirmar, afirmarContem, afirmarIgual, capturar } from '../assertivas.js';
 
 const BASE = 'http://api.teste';
@@ -203,6 +203,45 @@ export async function testeApi() {
   });
   afirmarIgual('Uma consulta "cancelada" não pode passar para "confirmada".', mensagemDoCampo(transicao, 'status'), 'mensagemDoCampo prefere o erro do campo');
   afirmarIgual('A consulta foi alterada por outra pessoa.', mensagemDoCampo(new ApiError('A consulta foi alterada por outra pessoa.', 409), 'status'), 'sem erro no campo, usa a message');
+  casos += 2;
+
+  // Etapa 6: o token vai no cabeçalho; 401 fora do /login manda para a tela de login.
+  const cabecalhos = [];
+  const anotar = async (_url, opcoes) => {
+    cabecalhos.push(opcoes.headers.Authorization ?? null);
+
+    return resposta({ data: [] });
+  };
+  await criarPacientesApi({ baseUrl: BASE, fetchImpl: anotar, lerToken: () => 't1' }).listar();
+  await criarPacientesApi({ baseUrl: BASE, fetchImpl: anotar, lerToken: () => null }).listar();
+  afirmarIgual(['Bearer t1', null], cabecalhos, 'com token manda Authorization: Bearer; sem token, nada');
+  casos += 1;
+
+  let expulsoes = 0;
+  const naoAutenticado = { fetchImpl: async () => resposta({ error: { message: 'Faça login para continuar.' } }, 401), aoNaoAutenticado: () => { expulsoes++; } };
+  const expulso = await capturar(() => criarPacientesApi({ baseUrl: BASE, lerToken: () => 'velho', ...naoAutenticado }).listar());
+  afirmarIgual([401, 1], [expulso.status, expulsoes], '401 em /pacientes chama aoNaoAutenticado uma vez e ainda lança o erro');
+  const senhaErrada = await capturar(() => criarAutenticacaoApi({ baseUrl: BASE, lerToken: () => null, ...naoAutenticado }).entrar('a@b.c', 'x'));
+  afirmarIgual([401, 1], [senhaErrada.status, expulsoes], '401 no /login (senha errada) não chama aoNaoAutenticado');
+  casos += 2;
+
+  const pedidos = [];
+  const autenticacao = criarAutenticacaoApi({
+    baseUrl: BASE,
+    lerToken: () => 't9',
+    fetchImpl: async (url, opcoes) => {
+      pedidos.push([opcoes.method, url, opcoes.body ?? null]);
+
+      return url.endsWith('/login') ? resposta({ data: { token: 't9', usuario: { nome: 'Recepção' } } }) : resposta(null, 204);
+    },
+  });
+  afirmarIgual('t9', (await autenticacao.entrar('r@c.l', 's3')).token, 'entrar devolve o data do /login');
+  await autenticacao.sair();
+  afirmarIgual(
+    [['POST', `${BASE}/login`, '{"email":"r@c.l","senha":"s3"}'], ['POST', `${BASE}/logout`, null]],
+    pedidos,
+    'entrar faz POST /login com email e senha; sair faz POST /logout',
+  );
   casos += 2;
 
   return casos;

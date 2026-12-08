@@ -45,5 +45,16 @@ export function testeMenu() {
   afirmarIgual(2, container.children.length, 'montar de novo não duplica');
   casos++;
 
+  // Etapa 6: com usuário, um rodapé com o nome e o botão Sair.
+  let saidas = 0;
+  montarMenu(documento, container, '/index.html', { nome: 'Recepção', email: 'r@c.l' }, () => { saidas++; });
+  afirmarIgual(3, container.children.length, 'com usuário: marca, nav e rodapé');
+  const rodape = container.children[2];
+  const [nome, sair] = rodape.children;
+  afirmarIgual(['Recepção', 'BUTTON', 'Sair', 'button'], [nome.textContent, sair.tagName, sair.textContent, sair.getAttribute('type')], 'rodapé com o nome e o botão Sair');
+  sair.disparar('click');
+  afirmarIgual(1, saidas, 'clicar em Sair chama aoSair');
+  casos += 3;
+
   return casos;
 }
