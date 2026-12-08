@@ -1,54 +1,38 @@
-# Cadastro de Pacientes — CRUD didático (frontend + backend separados)
+# Clínica — sistema de recepção médica (frontend + backend separados)
 
-> **Melhorias feitas neste trabalho** (sobre o projeto original do livro):
->
-> - **Login** (Etapa 6): a recepção entra com e-mail e senha (`POST /login`) e recebe um token que
->   vale 8 horas; toda rota, menos `/health` e `/login`, responde `401` sem ele. A senha fica só
->   como hash (`password_hash`) e o banco guarda só o SHA-256 do token. No navegador, sem sessão
->   qualquer página leva à tela de login, e o menu mostra quem entrou e o botão **Sair**.
-> - **Painel** (Etapa 5): quatro cards (consultas hoje, aguardando, faltas no mês e pacientes), a
->   agenda de hoje com ações rápidas (confirmar chegada e concluir) e um gráfico de barras por
->   especialidade feito só com `div` e CSS. Os números vêm de `GET /painel`, calculados no
->   servidor pelo relógio da clínica.
-> - **Tema escuro moderno** (`frontend/public/css/style.css`), com todas as cores em variáveis CSS.
-> - **Data de cadastro** exposta pela API (`criado_em`, ISO 8601 em UTC) e mostrada na tabela.
->   A data passa por todas as camadas (`Paciente` → `PdoPacienteRepository` → `PacientePresenter`) e não
->   muda na edição.
-> - **Testes novos**: 2 casos de contrato do repositório (rodados no SQLite e no dublê em memória) e
->   os casos do painel (cálculo no serviço, contrato das contagens e gráfico no front).
-> - **Menu lateral e uma página por tela** (Etapa 1b): Painel, Agenda, Pacientes e Médicos;
->   no celular o menu vira barra no topo.
-> - **Rodar sem Docker** no Windows: `.\iniciar.ps1` (usa o servidor embutido do PHP).
-> - **Dois bancos, o mesmo código** (Etapa 1a): MySQL 8.4 no Docker e SQLite local e nos testes,
->   escolhidos por `DB_DRIVER`. O SQL ficou portátil: as datas são geradas no PHP por um relógio
->   injetável, e a ordenação usa `nome_busca` (sem acento), igual nos dois bancos. O mesmo
->   contrato do repositório passa no SQLite, no dublê em memória e no MySQL.
-> - **Dados de demonstração** (`bin/seed.php`): o sistema já abre com pacientes fictícios, sem
->   duplicar quando reinicia: 40 pacientes com nascimento, telefone e convênio, 8 médicos e cerca
->   de 280 consultas espalhadas entre 30 dias atrás e 14 dias à frente, sempre com algumas hoje.
-> - **Ficha do paciente** (Etapa 2b): data de nascimento, telefone (com DDD) e convênio
->   (vazio = Particular). A tabela mostra Idade, Telefone e Convênio; o RG e o nome da mãe
->   continuam no formulário.
-> - **Busca** (Etapa 2b): `GET /pacientes?busca=` acha por nome **sem acento** ("jose" acha
->   "José") ou por parte do CPF; na tela, a caixa de busca filtra 300 ms depois da última tecla.
-> - **Médicos** (Etapa 3): cadastro com CRM (número + UF, único por estado) e especialidade de
->   uma lista fixa; ativar e desativar (inativo não recebe consulta nova, mas fica no histórico).
->   Excluir médico com consultas ou desativar médico com consultas futuras devolve `409`.
-> - **Consultas e agenda** (Etapa 4): marcar em encaixes de 30 minutos (segunda a sábado, 07:00 a
->   18:30, nunca no passado), com médico ativo; confirmar a chegada, concluir, registrar falta e
->   cancelar, com regras de tempo pelo relógio da clínica. O conflito de horário é barrado em
->   **duas camadas**: o serviço avisa no campo (422) e o banco garante com `UNIQUE` mesmo com duas
->   requisições ao mesmo tempo (409). A troca de status só grava se ninguém mudou antes (`409
->   status_alterado`). Na tela de pacientes, o botão **Histórico** mostra as consultas do paciente,
->   e excluir quem tem consultas devolve `409 paciente_com_consultas`.
-> - **Suíte HTTP isolada** (`tests/rodarIsolado.php`): sobe uma API própria com banco temporário,
->   em vez de sujar o banco de demonstração.
->
-> A validação de CPF (dígitos verificadores, sequências repetidas e CPF único) já existia nos dois
-> lados e foi mantida.
+Trabalho de Programação Web: pegamos o CRUD didático de pessoas do livro *Programação Web,
+Padrões e SOLID* e o transformamos num **sistema de recepção de clínica**: pacientes, médicos,
+agenda de consultas, painel com números do dia e login da recepção. Sem framework, com as
+mesmas camadas do livro.
 
-Projeto de estudo que implementa um CRUD completo (**C**reate, **R**ead, **U**pdate, **D**elete) de pacientes
-(`nome`, `cpf`, `rg`, `nome da genitora`, `data de nascimento`, `telefone`, `convênio`).
+**Para rodar:** `docker compose up --build` e abrir <http://127.0.0.1:8080>. Entrar com
+`recepcao@clinica.local` / `recepcao123` (usuário de demonstração do seed).
+Roteiro da apresentação: [`docs/apresentacao.md`](docs/apresentacao.md).
+
+## O que melhoramos e por quê
+
+| O que | Por quê |
+| ----- | ------- |
+| **Pessoa virou Paciente**, com nascimento, telefone e convênio (Etapas 2a e 2b) | Nome, CPF, RG e nome da mãe já são a identificação usada na saúde. O cadastro do livro passou a ter um uso real, e a renomeação foi feita num commit só, sem campo novo, para mostrar refatoração segura. |
+| **Médicos** com CRM único por UF, especialidade de uma lista e ativar/desativar (Etapa 3) | Uma segunda entidade com regra própria. Desativar em vez de apagar mantém o histórico; excluir quem tem consultas, ou desativar quem tem consultas futuras, responde `409` com a explicação. |
+| **Consultas e agenda** em encaixes de 30 min, com status (agendada → confirmada → realizada, falta, cancelada) (Etapa 4) | É o relacionamento entre as entidades. O conflito de horário é barrado em **duas camadas**: o serviço responde `422` no campo e o banco garante com `UNIQUE`, mesmo com duas requisições ao mesmo tempo (`409`). A troca de status só grava se ninguém mudou antes. |
+| **Painel** com cards, agenda de hoje com ações rápidas e gráfico por especialidade (Etapa 5) | Números de gestão num `GET /painel` só, calculados no servidor pelo relógio da clínica. O gráfico é feito só com `div` e CSS, sem biblioteca. |
+| **Login da recepção** com token de 8 h (Etapa 6) | Dados de saúde não podem ficar abertos. A senha fica só como hash, o banco guarda só o SHA-256 do token, e todas as rotas, menos `/health` e `/login`, respondem `401` sem ele. |
+| **Dois bancos, o mesmo código**: MySQL 8.4 no Docker, SQLite local e nos testes (Etapa 1a) | O quadro do professor lista vários bancos. O SQL ficou portátil (datas geradas no PHP, busca sem acento por `nome_busca`), e os mesmos testes de contrato passam no SQLite, no MySQL e num dublê em memória. |
+| **Relógio injetado** (`Relogio`) | "Hoje", "no passado" e "o mês" dependem da hora. Com o relógio injetado, os testes fixam a hora e checam valores exatos, inclusive a virada do ano. |
+| **Busca sem acento** por nome ou parte do CPF (Etapa 2b) | "jose" acha "José". Na tela, a busca espera 300 ms depois da última tecla e só a última resposta desenha a tabela. |
+| **Menu lateral, uma página por tela e tema escuro** (Etapa 1b) | Navegação clara sem SPA. Todas as cores ficam em variáveis CSS, e no celular o menu vira barra no topo. |
+| **Dados de demonstração** (`bin/seed.php`) | O sistema já abre com 40 pacientes, 8 médicos, cerca de 280 consultas (sempre algumas hoje) e o usuário da recepção, sem duplicar ao reiniciar. |
+| **Mais testes, sem PHPUnit**: 526 de unidade, 119 HTTP, 108 de contrato no MySQL e 207 do front | Cada regra nova tem teste. A suíte HTTP sobe a própria API com banco temporário e relógio fixo, então nunca suja o banco de demonstração. |
+| **Entrega verificada num clone limpo** (Etapa 7) | `docker compose up --build` num clone novo sobe banco, API, site e dados; as quatro suítes e o teste de fumaça passam nos containers desse clone. |
+
+A validação de CPF (dígitos verificadores, sequências repetidas e CPF único) já existia nos dois
+lados e foi mantida.
+
+## Sobre o projeto original
+
+Projeto de estudo que implementa um CRUD completo (**C**reate, **R**ead, **U**pdate, **D**elete),
+hoje de pacientes, médicos e consultas.
 
 O objetivo é **pedagógico**: mostrar, com o mínimo de ferramentas possível, como um frontend e um backend
 separados se comunicam por HTTP/JSON, e como organizar o código em camadas.
@@ -670,7 +654,7 @@ API, `APP_EMAIL` e `APP_SENHA` escolhem o usuário (padrão: o da recepção do 
 A suíte HTTP (`rodar.php`) cobre 28 testes (6 de médicos e especialidades, 3 de consultas: marcar, filtrar, conflito, troca de status, 422 e os 409 de exclusão, 1 do painel, que compara os números antes e depois de marcar e mudar consultas, e 1 do login: 401 sem token e com token inventado, `/health` aberto, senha errada, 422, token de 64 caracteres que vence em 8 h, logout e o mesmo token recusado depois, e o preflight liberando `Authorization`): health, listagem, busca por nome sem acento, criação (201 + `Location`),
 422 por campo, CPF repetido, busca, atualização, exclusão (204 e 404 depois), rota inexistente, a rota antiga `/pessoas` (404),
 405 com `Allow`, JSON quebrado, `Content-Type` que não é JSON (415), `Content-Type` com caixa
-diferente (`Application/JSON` é aceito), id não numérico (404 da rota, sem tocar no banco),
+diferente (`Application/JSON` é aceito), id não numérico (404 da rota, sem consultar pacientes),
 CORS (preflight, origem permitida e origem estranha) e `Content-Type`/`nosniff`. Cada teste cria
 o próprio paciente com um CPF válido e inédito e apaga no fim, então a suíte pode rodar num banco com dados.
 
@@ -740,8 +724,8 @@ Antes de tudo ele confere o `401` sem token e entra com o usuário do seed (`SMO
 - **Erros padronizados em JSON** com erros por campo, permitindo que o frontend destaque o input certo.
 - **Sem container de injeção**: o `Bootstrap` monta o grafo de dependências à mão
   (~15 linhas) — mais fácil de ler do que uma biblioteca de DI em um projeto deste tamanho.
-- **Rota com tipo** (`/pacientes/{id:int}`): `GET /pacientes/abc` responde `404` no roteador, sem abrir
-  conexão nem consultar o banco. Tipo desconhecido (`{id:uuid}`) falha na inicialização, não em produção.
+- **Rota com tipo** (`/pacientes/{id:int}`): `GET /pacientes/abc` responde `404` no roteador, sem construir
+  controller nem consultar pacientes. Tipo desconhecido (`{id:uuid}`) falha na inicialização, não em produção.
 - **`Content-Type` sem caixa**: `Request::exigirJson()` usa `stripos`, então `Application/JSON`
   com `charset` funciona como o RFC 9110 manda (o valor do cabeçalho é *case-insensitive*).
 - **CPF duplicado convive com os outros erros**: se o `cpf` é válido mas já existe, o `422` traz
@@ -752,7 +736,8 @@ Antes de tudo ele confere o `401` sem token e entra com o usuário do seed (`SMO
 - **Exceções de domínio sem HTTP**: `NotFoundException`/`ValidationException` estendem
   `RuntimeException`; só `HttpException` carrega status. O `ErrorHandler` é o único tradutor.
 - **PDO preguiçoso**: `Bootstrap` passa uma fábrica de controller para o `Router`, então `/health`
-  e rotas inexistentes respondem sem tocar no banco (rota errada não derruba a API se o banco cair).
+  responde sem tocar no banco. Desde a Etapa 6, as outras rotas abrem a conexão já na checagem do
+  token (é ela que lê a tabela `sessoes`).
 - **No navegador**: trava de envio (clique duplo dispara um `POST` só), `2xx` sem JSON vira
   `ApiError` em vez de `null`, e a máscara de CPF preserva o cursor ao editar no meio do número.
 

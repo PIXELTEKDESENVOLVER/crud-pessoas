@@ -20,8 +20,9 @@ use App\Http\Router;
  * editar a composição de dependências.
  *
  * O controller entra como fábrica (callable): só é construído quando uma rota
- * de /pacientes casa. /health e caminhos inexistentes não abrem conexão com o
- * banco.
+ * de /pacientes casa. /health não abre conexão com o banco; as outras rotas
+ * abrem já na checagem do token (Bootstrap), mas caminho inexistente não
+ * constrói controller.
  */
 final class Routes
 {
