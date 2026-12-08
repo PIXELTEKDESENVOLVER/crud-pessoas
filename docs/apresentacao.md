@@ -1,7 +1,9 @@
 # Roteiro da apresentação (cerca de 10 minutos)
 
-Antes de começar: `docker compose up --build` já rodando, o navegador em
-<http://127.0.0.1:8080> e um terminal aberto na raiz do projeto.
+Antes de começar, **no dia da apresentação** (o seed cria as consultas em volta do dia da
+primeira subida; evite domingo, que não tem consultas): `docker compose down -v` e depois
+`docker compose up --build`. Com a stack no ar, deixe o navegador em <http://127.0.0.1:8080>
+e um terminal aberto na raiz do projeto.
 
 ## 1. O problema (1 min)
 
@@ -21,7 +23,10 @@ Antes de começar: `docker compose up --build` já rodando, o navegador em
    o erro aparece embaixo do Horário. Cancelar uma consulta e mostrar que o status muda.
 4. **Pacientes.** Buscar "jose" (acha "José"). Abrir o **Histórico** de um paciente. Tentar
    excluir quem tem consultas: aparece o aviso de `409`.
-5. **Médicos.** Desativar um médico sem consultas futuras; ele some do select da agenda.
+5. **Médicos.** "Desativar" um médico do seed: aparece o aviso de que ele tem consultas futuras
+   (o `409` da API), porque a agenda não pode ficar sem médico. Depois "Ativar" a Sílvia Moura
+   (a única inativa, sem consultas): ela aparece no select de médicos da Agenda; desativar de
+   novo e ela some.
 6. **Sair.** Clicar em "Sair" e mostrar que o Painel pede login de novo.
 
 ## 3. Como está feito (3 min)
