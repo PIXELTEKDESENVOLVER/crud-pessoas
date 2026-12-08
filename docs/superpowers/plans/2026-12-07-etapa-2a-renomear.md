@@ -45,7 +45,7 @@ Mensagens que já dizem "cadastro" ("Cadastro atualizado com sucesso.", "Cadastr
 
 ## Review Focus
 
-1. Cliente antigo chamando `GET /pessoas` → 404 com o JSON de erro padrão (não 500, não lista vazia). Teste em Step 1.
+1. Cliente antigo chamando `GET /pessoas` → 404 `route_not_found` com o JSON de erro padrão (não 500, não lista vazia). Teste em Step 1.
 2. Banco que já existe com a tabela `pessoas` (volume do Docker ou `backend/var/`): a API sobe, cria `pacientes`, o seed preenche, e a tabela velha fica ignorada. Conferência no Step 7 e nota no README.
 3. CPF duplicado no banco renomeado → ainda `409 cpf_conflict` (a mensagem do MySQL passa a citar `uk_pacientes_cpf`; continua contendo "cpf"). Coberto pelo contrato no MySQL.
 4. Página aberta com JS antigo em cache chamando `/pessoas` → já resolvido pelo `Cache-Control: no-cache` da 1b; o smoke test confere que `api.js` servido usa `/pacientes`. Teste em Step 5.
@@ -60,7 +60,7 @@ Mensagens que já dizem "cadastro" ("Cadastro atualizado com sucesso.", "Cadastr
 **Interfaces:**
 - Produces (para as etapas 2b em diante): `App\Domain\Paciente`, `App\Repository\PacienteRepository` / `PdoPacienteRepository`, `App\Service\PacienteService` (com `MENSAGEM_CPF_DUPLICADO`), `App\Controller\PacienteController`, `App\Http\PacientePresenter`, tabela `pacientes`, rota `/pacientes`, JS `pacientesApi`, `validarPaciente`.
 
-- [ ] **Step 1: Renomeie os testes primeiro.** Em `backend/tests/**` e `frontend/tests/**`, aplique o mapa (classes, rota, tabela, mensagens, nomes de variáveis). Acrescente em `backend/tests/casos/protocolo.php` um teste HTTP: `GET /pessoas` → status 404 e `code` `not_found` no corpo.
+- [ ] **Step 1: Renomeie os testes primeiro.** Em `backend/tests/**` e `frontend/tests/**`, aplique o mapa (classes, rota, tabela, mensagens, nomes de variáveis). Acrescente em `backend/tests/casos/protocolo.php` um teste HTTP: `GET /pessoas` → status 404 e `code` `route_not_found` no corpo.
 
 - [ ] **Step 2: Veja falhar.**
   Run: `php backend/tests/unidade.php` · Expected: erro de classe inexistente (`Paciente…` not found).
