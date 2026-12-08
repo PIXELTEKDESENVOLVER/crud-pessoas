@@ -1,4 +1,4 @@
-import { validarPessoa } from '../../public/js/validador.js';
+import { validarPaciente } from '../../public/js/validador.js';
 import { afirmarIgual } from '../assertivas.js';
 
 function dadosValidos(troca = {}) {
@@ -18,9 +18,9 @@ function dadosValidos(troca = {}) {
 export function testeValidacao() {
   let casos = 0;
 
-  afirmarIgual({}, validarPessoa(dadosValidos()), 'aceita os quatro campos válidos');
+  afirmarIgual({}, validarPaciente(dadosValidos()), 'aceita os quatro campos válidos');
   casos += 1;
-  afirmarIgual({}, validarPessoa(dadosValidos({
+  afirmarIgual({}, validarPaciente(dadosValidos({
     nome: '  Maria   da   Silva  ',
     nome_genitora: ' Ana\tLima ',
   })), 'colapsa espaços repetidos nos nomes');
@@ -42,11 +42,11 @@ export function testeValidacao() {
   ];
 
   recusas.forEach(([descricao, troca, campo, mensagem]) => {
-    afirmarIgual({ [campo]: mensagem }, validarPessoa(dadosValidos(troca)), `recusa ${descricao}`);
+    afirmarIgual({ [campo]: mensagem }, validarPaciente(dadosValidos(troca)), `recusa ${descricao}`);
     casos += 1;
   });
 
-  const tudoErrado = validarPessoa({ nome: '', cpf: '', rg: '', nome_genitora: '' });
+  const tudoErrado = validarPaciente({ nome: '', cpf: '', rg: '', nome_genitora: '' });
 
   afirmarIgual(
     ['nome', 'cpf', 'rg', 'nome_genitora'],

@@ -3,7 +3,7 @@
 -- Datas são gravadas pelo PHP (UTC, ISO 8601): nada de DEFAULT com função de data,
 -- para o comportamento ser o mesmo do MySQL.
 
-CREATE TABLE IF NOT EXISTS pessoas (
+CREATE TABLE IF NOT EXISTS pacientes (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     nome           VARCHAR(120) NOT NULL,
     nome_busca     VARCHAR(120) NOT NULL,
@@ -14,6 +14,6 @@ CREATE TABLE IF NOT EXISTS pessoas (
     atualizado_em  VARCHAR(20) NOT NULL
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uk_pessoas_cpf ON pessoas (cpf);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_pacientes_cpf ON pacientes (cpf);
 
-CREATE INDEX IF NOT EXISTS idx_pessoas_nome_busca ON pessoas (nome_busca);
+CREATE INDEX IF NOT EXISTS idx_pacientes_nome_busca ON pacientes (nome_busca);

@@ -8,7 +8,7 @@ use App\Exception\HttpException;
 use App\Exception\MethodNotAllowedException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
-use App\Service\PessoaService;
+use App\Service\PacienteService;
 use PDOException;
 use Throwable;
 
@@ -130,8 +130,8 @@ final class ErrorHandler
         return Response::json([
             'error' => [
                 'code' => 'cpf_conflict',
-                'message' => PessoaService::MENSAGEM_CPF_DUPLICADO,
-                'fields' => ['cpf' => PessoaService::MENSAGEM_CPF_DUPLICADO],
+                'message' => PacienteService::MENSAGEM_CPF_DUPLICADO,
+                'fields' => ['cpf' => PacienteService::MENSAGEM_CPF_DUPLICADO],
             ],
         ], 409);
     }

@@ -44,7 +44,7 @@ function testeRotas(): int
     afirmarIgual(0, $construcoes, '/health não constrói o controller nem abre PDO');
     $casos++;
 
-    $ausente = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/pessoas/abc')));
+    $ausente = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/pacientes/abc')));
     afirmar(
         'id não numérico não casa com {id:int}',
         $ausente instanceof HttpException
@@ -56,7 +56,7 @@ function testeRotas(): int
     afirmarIgual(0, $construcoes, 'e o controller segue sem ser construído');
     $casos++;
 
-    $disparou = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/pessoas')));
+    $disparou = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/pacientes')));
     afirmar(
         'a fábrica é chamada quando a rota casa',
         $disparou instanceof RuntimeException,

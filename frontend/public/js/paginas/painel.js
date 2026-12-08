@@ -1,4 +1,4 @@
-import { pessoasApi } from '../api.js';
+import { pacientesApi } from '../api.js';
 import * as ui from '../ui.js';
 import { iniciarPagina } from './comum.js';
 
@@ -7,7 +7,7 @@ async function carregarResumo() {
   ui.exibirPainelCarregando();
 
   try {
-    ui.renderizarPainel(await pessoasApi.listar());
+    ui.renderizarPainel(await pacientesApi.listar());
   } catch (erro) {
     console.error(erro);
     ui.renderizarPainel([]);

@@ -31,35 +31,35 @@ export function obterDadosFormulario() {
 }
 
 export function obterIdEmEdicao() {
-  const valor = elemento('#pessoa-id').value;
+  const valor = elemento('#paciente-id').value;
 
   return valor === '' ? null : Number(valor);
 }
 
 export function limparFormulario() {
-  elemento('#form-pessoa').reset();
-  elemento('#pessoa-id').value = '';
+  elemento('#form-paciente').reset();
+  elemento('#paciente-id').value = '';
   limparErros();
   elemento('#titulo-formulario').textContent = 'Novo paciente';
   elemento('#botao-salvar').textContent = 'Cadastrar';
   elemento('#botao-cancelar').hidden = true;
 }
 
-export function iniciarEdicao(pessoa) {
+export function iniciarEdicao(paciente) {
   const entradas = campos();
 
-  elemento('#pessoa-id').value = String(pessoa.id);
-  entradas.nome.value = pessoa.nome;
-  entradas.cpf.value = formatarCpf(pessoa.cpf);
-  entradas.rg.value = pessoa.rg;
-  entradas.nome_genitora.value = pessoa.nome_genitora;
+  elemento('#paciente-id').value = String(paciente.id);
+  entradas.nome.value = paciente.nome;
+  entradas.cpf.value = formatarCpf(paciente.cpf);
+  entradas.rg.value = paciente.rg;
+  entradas.nome_genitora.value = paciente.nome_genitora;
   limparErros();
 
-  elemento('#titulo-formulario').textContent = `Editar paciente #${pessoa.id}`;
+  elemento('#titulo-formulario').textContent = `Editar paciente #${paciente.id}`;
   elemento('#botao-salvar').textContent = 'Salvar alterações';
   elemento('#botao-cancelar').hidden = false;
 
-  elemento('#form-pessoa').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  elemento('#form-paciente').scrollIntoView({ behavior: 'smooth', block: 'start' });
   entradas.nome.focus({ preventScroll: true });
 }
 
@@ -100,7 +100,7 @@ export function limparErros() {
 }
 
 export function aoSubmeter(handler) {
-  elemento('#form-pessoa').addEventListener('submit', handler);
+  elemento('#form-paciente').addEventListener('submit', handler);
 }
 
 /**

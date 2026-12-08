@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Database;
 
 use App\Domain\Cpf;
-use App\Domain\Pessoa;
-use App\Repository\PessoaRepository;
+use App\Domain\Paciente;
+use App\Repository\PacienteRepository;
 
 /**
  * Dados de demonstração, para o sistema não abrir vazio na apresentação.
@@ -16,7 +16,7 @@ use App\Repository\PessoaRepository;
 final class Semeador
 {
     /** @var list<array{0: string, 1: string, 2: string, 3: string}> nome, CPF, RG, nome da mãe */
-    private const PESSOAS = [
+    private const PACIENTES = [
         ['Maria da Silva', '52998224725', 'MG-12.345.678', 'Ana da Silva'],
         ['João Pereira', '11144477735', 'SP-23.456.789', 'Rita Pereira'],
         ['Carla Souza', '12345678909', 'RJ-34.567.890', 'Lúcia Souza'],
@@ -25,21 +25,21 @@ final class Semeador
         ['Rafael Lima', '74682489070', 'RS-67.890.123', 'Cláudia Lima'],
     ];
 
-    public function __construct(private readonly PessoaRepository $pessoas)
+    public function __construct(private readonly PacienteRepository $pacientes)
     {
     }
 
-    /** @return int quantas pessoas foram criadas (0 se o banco já tinha alguém) */
+    /** @return int quantas pacientes foram criadas (0 se o banco já tinha alguém) */
     public function semear(): int
     {
-        if ($this->pessoas->todos() !== []) {
+        if ($this->pacientes->todos() !== []) {
             return 0;
         }
 
-        foreach (self::PESSOAS as [$nome, $cpf, $rg, $mae]) {
-            $this->pessoas->criar(new Pessoa(null, $nome, new Cpf($cpf), $rg, $mae));
+        foreach (self::PACIENTES as [$nome, $cpf, $rg, $mae]) {
+            $this->pacientes->criar(new Paciente(null, $nome, new Cpf($cpf), $rg, $mae));
         }
 
-        return count(self::PESSOAS);
+        return count(self::PACIENTES);
     }
 }

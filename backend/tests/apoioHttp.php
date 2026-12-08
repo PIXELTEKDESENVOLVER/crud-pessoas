@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Apoio da suíte HTTP: um pedido à API, o corpo decodificado e pessoas
+ * Apoio da suíte HTTP: um pedido à API, o corpo decodificado e pacientes
  * descartáveis com CPF válido. Sem estado global — cada chamada devolve o que
  * o teste precisa.
  */
@@ -50,8 +50,8 @@ function digitoVerificador(string $base): int
 
 /**
  * CPF válido e inédito: nove dígitos aleatórios + os dois verificadores.
- * Aleatório de propósito — duas pessoas rodando a suíte ao mesmo tempo não
- * disputam o mesmo CPF no UNIQUE nem apagam a pessoa uma da outra.
+ * Aleatório de propósito — duas pacientes rodando a suíte ao mesmo tempo não
+ * disputam o mesmo CPF no UNIQUE nem apagam o paciente uma da outra.
  */
 function cpfNovo(): string
 {
@@ -72,7 +72,7 @@ function cpfNovo(): string
  * @param array<string, mixed> $troca
  * @return array<string, mixed>
  */
-function pessoa(array $troca = []): array
+function paciente(array $troca = []): array
 {
     return $troca + [
         'nome' => 'Maria da Silva',
@@ -84,12 +84,12 @@ function pessoa(array $troca = []): array
 
 function cadastrar(array $dados): int
 {
-    return (int) (corpo(api('POST', '/pessoas', $dados))['data']['id'] ?? 0);
+    return (int) (corpo(api('POST', '/pacientes', $dados))['data']['id'] ?? 0);
 }
 
 function apagar(int $id): void
 {
     if ($id > 0) {
-        api('DELETE', '/pessoas/' . $id);
+        api('DELETE', '/pacientes/' . $id);
     }
 }

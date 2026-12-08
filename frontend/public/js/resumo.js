@@ -1,5 +1,5 @@
 /**
- * Números do painel calculados a partir da lista de pessoas.
+ * Números do painel calculados a partir da lista de pacientes.
  * Módulo puro: sem DOM e sem rede, por isso testável no Node.
  */
 
@@ -21,22 +21,22 @@ function lerData(valor) {
 }
 
 /**
- * @param {Array<{id:number, nome:string, criado_em?:string|null}>} pessoas
+ * @param {Array<{id:number, nome:string, criado_em?:string|null}>} pacientes
  * @param {Date} agora
  * @returns {{ total:number, hoje:number, ultimo:{ nome:string, criadoEm:Date|null }|null }}
  */
-export function calcularResumo(pessoas, agora = new Date()) {
-  const lista = Array.isArray(pessoas) ? pessoas : [];
+export function calcularResumo(pacientes, agora = new Date()) {
+  const lista = Array.isArray(pacientes) ? pacientes : [];
 
-  const hoje = lista.filter((pessoa) => {
-    const data = lerData(pessoa.criado_em);
+  const hoje = lista.filter((paciente) => {
+    const data = lerData(paciente.criado_em);
 
     return data !== null && mesmoDia(data, agora);
   }).length;
 
   // O id cresce a cada cadastro: o maior id é o cadastro mais recente.
   const ultima = lista.reduce(
-    (maior, pessoa) => (maior === null || pessoa.id > maior.id ? pessoa : maior),
+    (maior, paciente) => (maior === null || paciente.id > maior.id ? paciente : maior),
     null,
   );
 

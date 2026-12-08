@@ -7,7 +7,7 @@ namespace App\Domain;
 /**
  * Entidade de domínio: não conhece HTTP nem banco de dados.
  */
-final class Pessoa
+final class Paciente
 {
     public function __construct(
         private readonly ?int $id,
@@ -46,7 +46,7 @@ final class Pessoa
 
     /**
      * Data e hora do cadastro (ISO 8601, UTC), preenchida pela persistência.
-     * Nula enquanto a pessoa ainda não foi gravada.
+     * Nula enquanto o paciente ainda não foi gravada.
      */
     public function criadoEm(): ?string
     {

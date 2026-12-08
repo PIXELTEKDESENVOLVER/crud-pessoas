@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App;
 
 use App\Config\Config;
-use App\Controller\PessoaController;
+use App\Controller\PacienteController;
 use App\Database\Connection;
-use App\Domain\PessoaValidator;
+use App\Domain\PacienteValidator;
 use App\Http\Cors;
 use App\Http\ErrorHandler;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
-use App\Repository\PdoPessoaRepository;
-use App\Service\PessoaService;
+use App\Repository\PdoPacienteRepository;
+use App\Service\PacienteService;
 use Throwable;
 
 /**
@@ -49,19 +49,19 @@ final class Bootstrap
         $router = new Router();
 
         // A fábrica adia a criação do controller (e da conexão PDO) até que
-        // uma rota de /pessoas seja realmente despachada.
+        // uma rota de /pacientes seja realmente despachada.
         Routes::register(
             $router,
-            fn (): PessoaController => new PessoaController($this->pessoaService()),
+            fn (): PacienteController => new PacienteController($this->pacienteService()),
         );
 
         return $router;
     }
 
-    private function pessoaService(): PessoaService
+    private function pacienteService(): PacienteService
     {
-        $repositorio = new PdoPessoaRepository(Connection::create(Config::banco()), Config::relogio());
+        $repositorio = new PdoPacienteRepository(Connection::create(Config::banco()), Config::relogio());
 
-        return new PessoaService($repositorio, new PessoaValidator());
+        return new PacienteService($repositorio, new PacienteValidator());
     }
 }

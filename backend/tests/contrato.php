@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use App\Domain\Cpf;
-use App\Domain\Pessoa;
-use App\Repository\PessoaRepository;
+use App\Domain\Paciente;
+use App\Repository\PacienteRepository;
 use App\Tempo\RelogioDoSistema;
 use App\Tempo\RelogioFixo;
 
 /**
- * O contrato de PessoaRepository, escrito uma vez e rodado contra as duas
- * implementações: PdoPessoaRepository (SQLite) e PessoaRepositoryEmMemoria.
+ * O contrato de PacienteRepository, escrito uma vez e rodado contra as duas
+ * implementações: PdoPacienteRepository (SQLite) e PacienteRepositoryEmMemoria.
  *
  * $onde entra no prefixo de cada asserção porque um dublê que mente sozinho
  * não prova nada: quando um caso falha, a mensagem diz qual lado quebrou.
@@ -20,7 +20,7 @@ use App\Tempo\RelogioFixo;
  * $relogio é o mesmo injetado no repositório: a data de cadastro tem de ser
  * exatamente a dele, e não "alguma data parecida".
  */
-function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relogio): int
+function contrato(PacienteRepository $repositorio, string $onde, RelogioFixo $relogio): int
 {
     $casos = 0;
 
@@ -28,10 +28,10 @@ function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relo
     $casos++;
 
     $maria = $repositorio->criar(
-        new Pessoa(null, 'Maria da Silva', new Cpf('111.444.777-35'), 'MG-1234', 'Ana Lima'),
+        new Paciente(null, 'Maria da Silva', new Cpf('111.444.777-35'), 'MG-1234', 'Ana Lima'),
     );
 
-    afirmar("[$onde] criar devolve a pessoa com o id gravado", $maria->id() !== null);
+    afirmar("[$onde] criar devolve o paciente com o id gravado", $maria->id() !== null);
     $casos++;
     afirmarIgual(
         ['Maria da Silva', '11144477735', 'MG-1234', 'Ana Lima'],
@@ -48,8 +48,8 @@ function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relo
 
     $lida = $repositorio->buscar((int) $maria->id());
     afirmar(
-        "[$onde] buscar devolve a pessoa gravada",
-        $lida instanceof Pessoa && $lida->nome() === 'Maria da Silva',
+        "[$onde] buscar devolve o paciente gravada",
+        $lida instanceof Paciente && $lida->nome() === 'Maria da Silva',
     );
     $casos++;
     afirmarIgual(null, $repositorio->buscar(99), "[$onde] buscar de id ausente devolve null");
@@ -63,21 +63,21 @@ function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relo
     afirmarIgual(null, $repositorio->buscarPorCpf('52998224725'), "[$onde] buscarPorCpf de CPF ausente devolve null");
     $casos++;
 
-    $repositorio->criar(new Pessoa(null, 'Zeca Prado', new Cpf('52998224725'), 'SP-1', 'Rita Prado'));
-    $repositorio->criar(new Pessoa(null, 'ana Clara', new Cpf('12345678909'), 'RJ-2', 'Bia Clara'));
-    $repositorio->criar(new Pessoa(null, 'Érica Melo', new Cpf('74682489070'), 'BA-3', 'Lia Melo'));
-    $repositorio->criar(new Pessoa(null, 'Álvaro Reis', new Cpf('98765432100'), 'PE-4', 'Rosa Reis'));
+    $repositorio->criar(new Paciente(null, 'Zeca Prado', new Cpf('52998224725'), 'SP-1', 'Rita Prado'));
+    $repositorio->criar(new Paciente(null, 'ana Clara', new Cpf('12345678909'), 'RJ-2', 'Bia Clara'));
+    $repositorio->criar(new Paciente(null, 'Érica Melo', new Cpf('74682489070'), 'BA-3', 'Lia Melo'));
+    $repositorio->criar(new Paciente(null, 'Álvaro Reis', new Cpf('98765432100'), 'PE-4', 'Rosa Reis'));
 
     afirmarIgual(
         ['Álvaro Reis', 'ana Clara', 'Érica Melo', 'Maria da Silva', 'Zeca Prado'],
-        array_map(static fn (Pessoa $pessoa): string => $pessoa->nome(), $repositorio->todos()),
+        array_map(static fn (Paciente $paciente): string => $paciente->nome(), $repositorio->todos()),
         "[$onde] todos ordena por nome sem diferenciar maiúsculas nem acentos",
     );
     $casos++;
-    afirmar("[$onde] todos devolve Pessoa, não array", $repositorio->todos()[0] instanceof Pessoa);
+    afirmar("[$onde] todos devolve Paciente, não array", $repositorio->todos()[0] instanceof Paciente);
     $casos++;
 
-    $alterada = new Pessoa((int) $maria->id(), 'Maria Santos', new Cpf('11144477735'), 'MG-1', 'Ana Lima');
+    $alterada = new Paciente((int) $maria->id(), 'Maria Santos', new Cpf('11144477735'), 'MG-1', 'Ana Lima');
     afirmarIgual(true, $repositorio->atualizar($alterada), "[$onde] atualizar de id existente devolve true");
     $casos++;
     afirmarIgual(
@@ -98,7 +98,7 @@ function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relo
     $casos++;
 
     afirmarIgual(false, $repositorio->atualizar(
-        new Pessoa(99, 'Fantasma', new Cpf('39053344705'), 'X-1', 'Y'),
+        new Paciente(99, 'Fantasma', new Cpf('39053344705'), 'X-1', 'Y'),
     ), "[$onde] atualizar de id ausente devolve false");
     $casos++;
     afirmarIgual(5, count($repositorio->todos()), "[$onde] e atualizar de id ausente não cria ninguém");
@@ -106,13 +106,13 @@ function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relo
 
     afirmarIgual(true, $repositorio->remover((int) $maria->id()), "[$onde] remover de id existente devolve true");
     $casos++;
-    afirmarIgual(null, $repositorio->buscar((int) $maria->id()), "[$onde] e a pessoa some");
+    afirmarIgual(null, $repositorio->buscar((int) $maria->id()), "[$onde] e o paciente some");
     $casos++;
     afirmarIgual(false, $repositorio->remover((int) $maria->id()), "[$onde] remover repetido devolve false");
     $casos++;
 
-    $erro = capturar(static fn (): Pessoa => $repositorio->criar(
-        new Pessoa(null, 'Outra Maria', new Cpf('52998224725'), 'MG-9', 'Ana Lima'),
+    $erro = capturar(static fn (): Paciente => $repositorio->criar(
+        new Paciente(null, 'Outra Maria', new Cpf('52998224725'), 'MG-9', 'Ana Lima'),
     ));
     afirmar(
         "[$onde] criar com CPF repetido recusa em vez de sobrescrever",
@@ -138,11 +138,11 @@ function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relo
         ["D-Ávila Costa", '34567891228'],
         ["D'Ávila Costa", '45678912364'],
     ] as [$nome, $cpf]) {
-        $repositorio->criar(new Pessoa(null, $nome, new Cpf($cpf), 'SP-1', 'Mãe'));
+        $repositorio->criar(new Paciente(null, $nome, new Cpf($cpf), 'SP-1', 'Mãe'));
     }
     afirmarIgual(
         ['Álvaro Reis', 'ana Clara', "D'Ávila Costa", 'D-Ávila Costa', 'Érica Melo', 'Marta Dias', 'Zeca Prado', 'Łukasz Nowak'],
-        array_map(static fn (Pessoa $p): string => $p->nome(), $repositorio->todos()),
+        array_map(static fn (Paciente $p): string => $p->nome(), $repositorio->todos()),
         "[$onde] ordem por bytes de nome_busca, igual em todos os bancos",
     );
     $casos++;

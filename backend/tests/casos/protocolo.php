@@ -17,9 +17,20 @@ function testeRotaInexistente(): int
     return 2;
 }
 
+function testeRotaAntigaDePessoas(): int
+{
+    // Etapa 2a: a rota virou /pacientes. Cliente antigo recebe 404 claro, não 500.
+    $resposta = api("GET", "/pessoas");
+
+    afirmarIgual(404, $resposta["status"], "rota antiga /pessoas responde 404");
+    afirmarIgual("route_not_found", corpo($resposta)["error"]["code"] ?? "", "com code route_not_found");
+
+    return 2;
+}
+
 function testeMetodoNaoPermitido(): int
 {
-    $resposta = api('PUT', '/pessoas', pessoa());
+    $resposta = api('PUT', '/pacientes', paciente());
 
     afirmarIgual(405, $resposta['status'], 'verbo não suportado na rota responde 405');
     afirmarContem('GET', $resposta['cabecalhos']['allow'] ?? '', 'com os verbos aceitos no Allow');
@@ -29,7 +40,7 @@ function testeMetodoNaoPermitido(): int
 
 function testeJsonInvalido(): int
 {
-    $resposta = requisitar(URL . '/pessoas', 'POST', '{"nome":', [
+    $resposta = requisitar(URL . '/pacientes', 'POST', '{"nome":', [
         'Content-Type' => 'application/json',
     ]);
 
@@ -41,7 +52,7 @@ function testeJsonInvalido(): int
 
 function testeTipoDeConteudo(): int
 {
-    $resposta = requisitar(URL . '/pessoas', 'POST', '{"nome":"x"}', [
+    $resposta = requisitar(URL . '/pacientes', 'POST', '{"nome":"x"}', [
         'Content-Type' => 'text/plain',
     ]);
 
@@ -57,7 +68,7 @@ function testeTipoDeConteudo(): int
         'e a mensagem ensina o cabeçalho certo',
     );
 
-    $semCorpo = requisitar(URL . '/pessoas', 'POST', null);
+    $semCorpo = requisitar(URL . '/pacientes', 'POST', null);
 
     afirmarIgual(
         415,
@@ -71,7 +82,7 @@ function testeTipoDeConteudo(): int
 function testeTipoDeConteudoSemCaixa(): int
 {
     // O nome do tipo é case-insensitive (RFC 9110); "Application/JSON" vale.
-    $resposta = requisitar(URL . '/pessoas', 'POST', '{"nome":', [
+    $resposta = requisitar(URL . '/pacientes', 'POST', '{"nome":', [
         'Content-Type' => 'Application/JSON; charset=UTF-8',
     ]);
 
@@ -92,7 +103,7 @@ function testeTipoDeConteudoSemCaixa(): int
 function testeIdNaoNumerico(): int
 {
     // A rota declara {id:int}: o valor não numérico nem chega ao controller.
-    foreach (['/pessoas/abc', '/pessoas/1abc', '/pessoas/12.5'] as $caminho) {
+    foreach (['/pacientes/abc', '/pacientes/1abc', '/pacientes/12.5'] as $caminho) {
         $resposta = api('GET', $caminho);
 
         afirmarIgual(404, $resposta['status'], "$caminho responde 404");
@@ -103,13 +114,13 @@ function testeIdNaoNumerico(): int
         );
     }
 
-    $inexistente = api('GET', '/pessoas/999999');
+    $inexistente = api('GET', '/pacientes/999999');
 
     afirmarIgual(404, $inexistente['status'], 'id numérico inexistente responde 404');
     afirmarIgual(
         'not_found',
         corpo($inexistente)['error']['code'] ?? '',
-        'mas com not_found: a rota casou, a pessoa é que não existe',
+        'mas com not_found: a rota casou, o paciente é que não existe',
     );
 
     return 7;
@@ -117,12 +128,12 @@ function testeIdNaoNumerico(): int
 
 function testeCors(): int
 {
-    $preflight = requisitar(URL . '/pessoas', 'OPTIONS', null, [
+    $preflight = requisitar(URL . '/pacientes', 'OPTIONS', null, [
         'Origin' => ORIGEM,
         'Access-Control-Request-Method' => 'PUT',
     ]);
-    $permitida = api('GET', '/pessoas', null, ['Origin' => ORIGEM]);
-    $estranha = api('GET', '/pessoas', null, ['Origin' => 'http://invasor.example']);
+    $permitida = api('GET', '/pacientes', null, ['Origin' => ORIGEM]);
+    $estranha = api('GET', '/pacientes', null, ['Origin' => 'http://invasor.example']);
 
     afirmarIgual(204, $preflight['status'], 'preflight responde 204');
     afirmarIgual(

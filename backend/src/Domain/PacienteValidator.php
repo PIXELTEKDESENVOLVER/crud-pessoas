@@ -9,7 +9,7 @@ namespace App\Domain;
  * Devolve os dados normalizados e os erros por campo dentro de um
  * ValidationResult, sem arrays soltos.
  */
-final class PessoaValidator implements PessoaValidatorInterface
+final class PacienteValidator implements PacienteValidatorInterface
 {
     private const NOME_MINIMO = 3;
     private const NOME_MAXIMO = 120;

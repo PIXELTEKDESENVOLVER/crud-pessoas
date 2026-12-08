@@ -28,29 +28,29 @@ export function exibirCarregando() {
   elemento('#contador').textContent = '';
 }
 
-export function renderizarTabela(pessoas, acoes) {
+export function renderizarTabela(pacientes, acoes) {
   const corpoTabela = elemento('#corpo-tabela');
   corpoTabela.replaceChildren();
 
-  pessoas.forEach((pessoa) => {
-    corpoTabela.append(criarLinha(pessoa, acoes));
+  pacientes.forEach((paciente) => {
+    corpoTabela.append(criarLinha(paciente, acoes));
   });
 
-  elemento('#estado-vazio').hidden = pessoas.length > 0;
-  elemento('#contador').textContent = pessoas.length === 1
-    ? '1 pessoa cadastrada.'
-    : `${pessoas.length} pessoas cadastradas.`;
+  elemento('#estado-vazio').hidden = pacientes.length > 0;
+  elemento('#contador').textContent = pacientes.length === 1
+    ? '1 paciente cadastrado.'
+    : `${pacientes.length} pacientes cadastrados.`;
 }
 
-function criarLinha(pessoa, acoes) {
+function criarLinha(paciente, acoes) {
   const linha = document.createElement('tr');
   linha.append(
-    criarCelula(pessoa.nome),
-    criarCelula(formatarCpf(pessoa.cpf)),
-    criarCelula(pessoa.rg),
-    criarCelula(pessoa.nome_genitora),
-    criarCelula(formatarDataHora(pessoa.criado_em)),
-    criarCelulaAcoes(pessoa, acoes),
+    criarCelula(paciente.nome),
+    criarCelula(formatarCpf(paciente.cpf)),
+    criarCelula(paciente.rg),
+    criarCelula(paciente.nome_genitora),
+    criarCelula(formatarDataHora(paciente.criado_em)),
+    criarCelulaAcoes(paciente, acoes),
   );
 
   return linha;
@@ -63,7 +63,7 @@ function criarCelula(texto) {
   return celula;
 }
 
-function criarCelulaAcoes(pessoa, { aoEditar, aoRemover }) {
+function criarCelulaAcoes(paciente, { aoEditar, aoRemover }) {
   const celula = document.createElement('td');
   const grupo = document.createElement('div');
   grupo.className = 'grupo-acoes';
@@ -72,15 +72,15 @@ function criarCelulaAcoes(pessoa, { aoEditar, aoRemover }) {
   botaoEditar.type = 'button';
   botaoEditar.className = 'botao-acao';
   botaoEditar.textContent = 'Editar';
-  botaoEditar.setAttribute('aria-label', `Editar ${pessoa.nome}`);
-  botaoEditar.addEventListener('click', () => aoEditar(pessoa.id));
+  botaoEditar.setAttribute('aria-label', `Editar ${paciente.nome}`);
+  botaoEditar.addEventListener('click', () => aoEditar(paciente.id));
 
   const botaoRemover = document.createElement('button');
   botaoRemover.type = 'button';
   botaoRemover.className = 'botao-acao botao-acao--perigo';
   botaoRemover.textContent = 'Excluir';
-  botaoRemover.setAttribute('aria-label', `Excluir ${pessoa.nome}`);
-  botaoRemover.addEventListener('click', () => aoRemover(pessoa));
+  botaoRemover.setAttribute('aria-label', `Excluir ${paciente.nome}`);
+  botaoRemover.addEventListener('click', () => aoRemover(paciente));
 
   grupo.append(botaoEditar, botaoRemover);
   celula.append(grupo);

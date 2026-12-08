@@ -6,17 +6,17 @@ namespace App\Repository;
 
 use App\Domain\Cpf;
 use App\Domain\NomeBusca;
-use App\Domain\Pessoa;
+use App\Domain\Paciente;
 use App\Tempo\Relogio;
 use App\Tempo\RelogioDoSistema;
 use PDO;
 
 /**
- * Persistência de pessoas com PDO. O SQL aqui é portátil (SQLite e MySQL):
+ * Persistência de pacientes com PDO. O SQL aqui é portátil (SQLite e MySQL):
  * a ordenação usa nome_busca, normalizado no PHP, e as datas vêm do relógio,
  * nunca de função de data do banco.
  */
-final class PdoPessoaRepository implements PessoaRepository
+final class PdoPacienteRepository implements PacienteRepository
 {
     private const COLUMNS = 'id, nome, cpf, rg, nome_genitora, criado_em';
 
@@ -29,50 +29,50 @@ final class PdoPessoaRepository implements PessoaRepository
     public function todos(): array
     {
         $statement = $this->pdo->query(
-            'SELECT ' . self::COLUMNS . ' FROM pessoas ORDER BY nome_busca, id',
+            'SELECT ' . self::COLUMNS . ' FROM pacientes ORDER BY nome_busca, id',
         );
 
         return array_map([$this, 'hydrate'], $statement->fetchAll());
     }
 
-    public function buscar(int $id): ?Pessoa
+    public function buscar(int $id): ?Paciente
     {
-        $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM pessoas WHERE id = :id');
+        $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM pacientes WHERE id = :id');
         $statement->execute(['id' => $id]);
         $row = $statement->fetch();
 
         return $row === false ? null : $this->hydrate($row);
     }
 
-    public function buscarPorCpf(string $cpf): ?Pessoa
+    public function buscarPorCpf(string $cpf): ?Paciente
     {
-        $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM pessoas WHERE cpf = :cpf');
+        $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM pacientes WHERE cpf = :cpf');
         $statement->execute(['cpf' => $cpf]);
         $row = $statement->fetch();
 
         return $row === false ? null : $this->hydrate($row);
     }
 
-    public function criar(Pessoa $pessoa): Pessoa
+    public function criar(Paciente $paciente): Paciente
     {
         $statement = $this->pdo->prepare(
-            'INSERT INTO pessoas (nome, nome_busca, cpf, rg, nome_genitora, criado_em, atualizado_em)
+            'INSERT INTO pacientes (nome, nome_busca, cpf, rg, nome_genitora, criado_em, atualizado_em)
              VALUES (:nome, :nome_busca, :cpf, :rg, :nome_genitora, :criado_em, :atualizado_em)',
         );
 
         $agora = $this->carimbo();
-        $statement->execute($this->toParameters($pessoa) + ['criado_em' => $agora, 'atualizado_em' => $agora]);
+        $statement->execute($this->toParameters($paciente) + ['criado_em' => $agora, 'atualizado_em' => $agora]);
 
         $id = (int) $this->pdo->lastInsertId();
 
-        // Relê a linha para devolver a pessoa exatamente como ficou gravada.
-        return $this->buscar($id) ?? $pessoa->comId($id);
+        // Relê a linha para devolver o paciente exatamente como ficou gravada.
+        return $this->buscar($id) ?? $paciente->comId($id);
     }
 
-    public function atualizar(Pessoa $pessoa): bool
+    public function atualizar(Paciente $paciente): bool
     {
         $statement = $this->pdo->prepare(
-            'UPDATE pessoas
+            'UPDATE pacientes
                 SET nome = :nome,
                     nome_busca = :nome_busca,
                     cpf = :cpf,
@@ -83,7 +83,7 @@ final class PdoPessoaRepository implements PessoaRepository
         );
 
         $statement->execute(
-            $this->toParameters($pessoa) + ['atualizado_em' => $this->carimbo(), 'id' => $pessoa->id()],
+            $this->toParameters($paciente) + ['atualizado_em' => $this->carimbo(), 'id' => $paciente->id()],
         );
 
         return $statement->rowCount() > 0;
@@ -91,7 +91,7 @@ final class PdoPessoaRepository implements PessoaRepository
 
     public function remover(int $id): bool
     {
-        $statement = $this->pdo->prepare('DELETE FROM pessoas WHERE id = :id');
+        $statement = $this->pdo->prepare('DELETE FROM pacientes WHERE id = :id');
         $statement->execute(['id' => $id]);
 
         return $statement->rowCount() > 0;
@@ -105,23 +105,23 @@ final class PdoPessoaRepository implements PessoaRepository
     /**
      * @return array<string, string>
      */
-    private function toParameters(Pessoa $pessoa): array
+    private function toParameters(Paciente $paciente): array
     {
         return [
-            'nome' => $pessoa->nome(),
-            'nome_busca' => NomeBusca::de($pessoa->nome()),
-            'cpf' => $pessoa->cpf()->digitos(),
-            'rg' => $pessoa->rg(),
-            'nome_genitora' => $pessoa->nomeGenitora(),
+            'nome' => $paciente->nome(),
+            'nome_busca' => NomeBusca::de($paciente->nome()),
+            'cpf' => $paciente->cpf()->digitos(),
+            'rg' => $paciente->rg(),
+            'nome_genitora' => $paciente->nomeGenitora(),
         ];
     }
 
     /**
      * @param array<string, mixed> $row
      */
-    private function hydrate(array $row): Pessoa
+    private function hydrate(array $row): Paciente
     {
-        return new Pessoa(
+        return new Paciente(
             (int) $row['id'],
             (string) $row['nome'],
             new Cpf((string) $row['cpf']),

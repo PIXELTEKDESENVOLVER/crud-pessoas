@@ -5,50 +5,50 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Domain\Cpf;
-use App\Domain\Pessoa;
-use App\Domain\PessoaValidatorInterface;
+use App\Domain\Paciente;
+use App\Domain\PacienteValidatorInterface;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
-use App\Repository\PessoaRepository;
+use App\Repository\PacienteRepository;
 
 /**
- * Regras de negócio do cadastro de pessoas.
+ * Regras de negócio do cadastro de pacientes.
  * Não conhece HTTP (não lê $_POST, não monta JSON).
  */
-final class PessoaService
+final class PacienteService
 {
     /** Mesma frase no 422 (pré-checagem) e no 409 (UNIQUE do banco). */
-    public const MENSAGEM_CPF_DUPLICADO = 'Já existe uma pessoa cadastrada com este CPF.';
+    public const MENSAGEM_CPF_DUPLICADO = 'Já existe um paciente cadastrado com este CPF.';
 
     public function __construct(
-        private readonly PessoaRepository $repository,
-        private readonly PessoaValidatorInterface $validator,
+        private readonly PacienteRepository $repository,
+        private readonly PacienteValidatorInterface $validator,
     ) {
     }
 
     /**
-     * @return Pessoa[]
+     * @return Paciente[]
      */
     public function listar(): array
     {
         return $this->repository->todos();
     }
 
-    public function buscar(int $id): Pessoa
+    public function buscar(int $id): Paciente
     {
-        $pessoa = $this->repository->buscar($id);
+        $paciente = $this->repository->buscar($id);
 
-        if ($pessoa === null) {
-            throw new NotFoundException('Pessoa não encontrada.');
+        if ($paciente === null) {
+            throw new NotFoundException('Paciente não encontrado.');
         }
 
-        return $pessoa;
+        return $paciente;
     }
 
     /**
      * @param array<string, mixed> $dados
      */
-    public function criar(array $dados): Pessoa
+    public function criar(array $dados): Paciente
     {
         $validados = $this->validar($dados, null);
 
@@ -58,26 +58,26 @@ final class PessoaService
     /**
      * @param array<string, mixed> $dados
      */
-    public function atualizar(int $id, array $dados): Pessoa
+    public function atualizar(int $id, array $dados): Paciente
     {
         // 404 antes de validar: recurso inexistente é o erro mais específico.
         $atual = $this->buscar($id);
 
         // A data de cadastro não muda na edição: vem do registro atual.
-        $pessoa = $this->montar($id, $this->validar($dados, $id), $atual->criadoEm());
+        $paciente = $this->montar($id, $this->validar($dados, $id), $atual->criadoEm());
 
         // O retorno bool cobre a corrida entre a leitura acima e a escrita.
-        if (!$this->repository->atualizar($pessoa)) {
-            throw new NotFoundException('Pessoa não encontrada.');
+        if (!$this->repository->atualizar($paciente)) {
+            throw new NotFoundException('Paciente não encontrado.');
         }
 
-        return $pessoa;
+        return $paciente;
     }
 
     public function remover(int $id): void
     {
         if (!$this->repository->remover($id)) {
-            throw new NotFoundException('Pessoa não encontrada.');
+            throw new NotFoundException('Paciente não encontrado.');
         }
     }
 
@@ -92,7 +92,7 @@ final class PessoaService
         // O CPF só pode ser comparado quando o próprio campo passou na validação
         // (assim o valor normalizado existe). Erros nos outros campos não impedem
         // a checagem: o usuário vê os dois problemas na mesma resposta.
-        if (!isset($resultado->erros()['cpf']) && $this->cpfPertenceAOutraPessoa($resultado->dados()['cpf'], $idIgnorado)) {
+        if (!isset($resultado->erros()['cpf']) && $this->cpfPertenceAOutroPaciente($resultado->dados()['cpf'], $idIgnorado)) {
             $resultado = $resultado->comErro('cpf', self::MENSAGEM_CPF_DUPLICADO);
         }
 
@@ -103,7 +103,7 @@ final class PessoaService
         return $resultado->dados();
     }
 
-    private function cpfPertenceAOutraPessoa(string $cpf, ?int $idIgnorado): bool
+    private function cpfPertenceAOutroPaciente(string $cpf, ?int $idIgnorado): bool
     {
         $encontrada = $this->repository->buscarPorCpf($cpf);
 
@@ -113,9 +113,9 @@ final class PessoaService
     /**
      * @param array<string, string> $dados
      */
-    private function montar(?int $id, array $dados, ?string $criadoEm = null): Pessoa
+    private function montar(?int $id, array $dados, ?string $criadoEm = null): Paciente
     {
-        return new Pessoa(
+        return new Paciente(
             $id,
             $dados['nome'],
             new Cpf($dados['cpf']),

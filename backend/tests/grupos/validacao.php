@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domain\PessoaValidator;
+use App\Domain\PacienteValidator;
 use App\Domain\ValidationResult;
 
 /**
@@ -22,7 +22,7 @@ function dadosValidos(array $troca = []): array
 function testeValidacao(): int
 {
     $casos = 0;
-    $validador = new PessoaValidator();
+    $validador = new PacienteValidator();
 
     $resultado = $validador->validar(dadosValidos());
     afirmarIgual(true, $resultado->valido(), 'aceita os quatro campos válidos');

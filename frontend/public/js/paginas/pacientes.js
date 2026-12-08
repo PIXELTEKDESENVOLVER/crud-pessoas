@@ -1,5 +1,5 @@
-import { ApiError, pessoasApi } from '../api.js';
-import { validarPessoa } from '../validador.js';
+import { ApiError, pacientesApi } from '../api.js';
+import { validarPaciente } from '../validador.js';
 import * as ui from '../ui.js';
 import { iniciarPagina } from './comum.js';
 
@@ -22,23 +22,23 @@ function tratarErro(erro, mensagemPadrao) {
   ui.exibirMensagem(mensagemPadrao, 'erro');
 }
 
-async function carregarPessoas() {
+async function carregarPacientes() {
   ui.exibirCarregando();
 
   try {
-    const pessoas = await pessoasApi.listar();
-    ui.renderizarTabela(pessoas, { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
+    const pacientes = await pacientesApi.listar();
+    ui.renderizarTabela(pacientes, { aoEditar: iniciarEdicao, aoRemover: excluirPaciente });
   } catch (erro) {
-    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
+    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPaciente });
     tratarErro(erro, 'Não foi possível carregar os cadastros.');
   }
 }
 
 async function iniciarEdicao(id) {
   try {
-    const pessoa = await pessoasApi.buscar(id);
-    ui.iniciarEdicao(pessoa);
-    ui.exibirMensagem(`Editando o cadastro de ${pessoa.nome}.`, 'info');
+    const paciente = await pacientesApi.buscar(id);
+    ui.iniciarEdicao(paciente);
+    ui.exibirMensagem(`Editando o cadastro de ${paciente.nome}.`, 'info');
   } catch (erro) {
     tratarErro(erro, 'Não foi possível carregar o cadastro.');
   }
@@ -52,7 +52,7 @@ async function salvar(evento) {
   }
 
   const dados = ui.obterDadosFormulario();
-  const erros = validarPessoa(dados);
+  const erros = validarPaciente(dados);
 
   if (Object.keys(erros).length > 0) {
     ui.mostrarErros(erros);
@@ -68,15 +68,15 @@ async function salvar(evento) {
 
   try {
     if (id === null) {
-      await pessoasApi.criar(dados);
-      ui.exibirMensagem('Pessoa cadastrada com sucesso.', 'sucesso');
+      await pacientesApi.criar(dados);
+      ui.exibirMensagem('Paciente cadastrado com sucesso.', 'sucesso');
     } else {
-      await pessoasApi.atualizar(id, dados);
+      await pacientesApi.atualizar(id, dados);
       ui.exibirMensagem('Cadastro atualizado com sucesso.', 'sucesso');
     }
 
     ui.limparFormulario();
-    await carregarPessoas();
+    await carregarPacientes();
   } catch (erro) {
     tratarErro(erro, 'Não foi possível salvar o cadastro.');
   } finally {
@@ -85,22 +85,22 @@ async function salvar(evento) {
   }
 }
 
-async function excluirPessoa(pessoa) {
-  const confirmado = window.confirm(`Excluir o cadastro de "${pessoa.nome}"?`);
+async function excluirPaciente(paciente) {
+  const confirmado = window.confirm(`Excluir o cadastro de "${paciente.nome}"?`);
 
   if (!confirmado) {
     return;
   }
 
   try {
-    await pessoasApi.remover(pessoa.id);
+    await pacientesApi.remover(paciente.id);
 
-    if (ui.obterIdEmEdicao() === pessoa.id) {
+    if (ui.obterIdEmEdicao() === paciente.id) {
       ui.limparFormulario();
     }
 
     ui.exibirMensagem('Cadastro excluído com sucesso.', 'sucesso');
-    await carregarPessoas();
+    await carregarPacientes();
   } catch (erro) {
     tratarErro(erro, 'Não foi possível excluir o cadastro.');
   }
@@ -114,7 +114,7 @@ function iniciar() {
     ui.exibirMensagem('Edição cancelada.', 'info');
   });
   ui.configurarEventosDeFormulario();
-  carregarPessoas();
+  carregarPacientes();
 }
 
 iniciar();

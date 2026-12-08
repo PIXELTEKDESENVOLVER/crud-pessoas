@@ -41,7 +41,7 @@ final class Esquema
     public static function verificar(PDO $pdo): void
     {
         try {
-            $pdo->query('SELECT nome_busca FROM pessoas LIMIT 0');
+            $pdo->query('SELECT nome_busca FROM pacientes LIMIT 0');
         } catch (Throwable) {
             throw new RuntimeException(
                 'Banco antigo sem a coluna nome_busca: apague backend/var/ (local) ou rode docker compose down -v.',
