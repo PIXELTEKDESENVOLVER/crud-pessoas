@@ -2,6 +2,10 @@
 
 > **Melhorias feitas neste trabalho** (sobre o projeto original do livro):
 >
+> - **Login** (Etapa 6): a recepção entra com e-mail e senha (`POST /login`) e recebe um token que
+>   vale 8 horas; toda rota, menos `/health` e `/login`, responde `401` sem ele. A senha fica só
+>   como hash (`password_hash`) e o banco guarda só o SHA-256 do token. No navegador, sem sessão
+>   qualquer página leva à tela de login, e o menu mostra quem entrou e o botão **Sair**.
 > - **Painel** (Etapa 5): quatro cards (consultas hoje, aguardando, faltas no mês e pacientes), a
 >   agenda de hoje com ações rápidas (confirmar chegada e concluir) e um gráfico de barras por
 >   especialidade feito só com `div` e CSS. Os números vêm de `GET /painel`, calculados no
@@ -90,6 +94,9 @@ docker compose up --build
 Aguarde o backend ficar `healthy` e acesse <http://localhost:8080>. Na primeira subida, o MySQL
 cria o banco, a API cria as tabelas e grava os dados de demonstração.
 
+**Para entrar** (usuário de demonstração criado pelo seed): e-mail `recepcao@clinica.local`,
+senha `recepcao123`. A sessão vale 8 horas e fica só nesta aba (`sessionStorage`).
+
 **Sem Docker (Windows, com PHP 8.3):** `.\iniciar.ps1` sobe a API e o site com o servidor
 embutido do PHP e um SQLite em `backend/var/clinica.sqlite`.
 
@@ -149,20 +156,21 @@ docker compose logs -f frontend
 │   │   ├── index.php           # front controller (único arquivo acessível)
 │   │   └── .htaccess           # encaminha tudo para index.php
 │   ├── tests/                  # suítes sem PHPUnit, assertivas próprias
-│   │   ├── unidade.php         # runner: 485 casos, sem rede e sem banco em arquivo
-│   │   ├── unidadeMysql.php    # os contratos de paciente, médico, consulta e painel contra o MySQL (Docker)
+│   │   ├── unidade.php         # runner: 524 casos, sem rede e sem banco em arquivo
+│   │   ├── unidadeMysql.php    # os contratos de paciente, médico, consulta, painel e login contra o MySQL (Docker)
 │   │   ├── rodarIsolado.php    # sobe uma API com banco temporário e roda a suíte HTTP
-│   │   ├── rodar.php           # suíte HTTP: 105 casos
+│   │   ├── rodar.php           # suíte HTTP: 119 casos
 │   │   ├── contrato.php        # 22 promessas de PacienteRepository, rodadas 3×
 │   │   ├── repositorioEmMemoria.php # dublê que prova o contrato sem SQL
 │   │   ├── contratoConsulta.php     # promessas de ConsultaRepository (SQLite, dublê e MySQL)
 │   │   ├── consultaEmMemoria.php    # dublê de consultas, com os mesmos UNIQUE do banco
 │   │   ├── contratoPainel.php       # contagens do painel (SQLite e MySQL)
+│   │   ├── contratoAutenticacao.php # usuários e sessões (SQLite e MySQL)
 │   │   ├── assertivas.php      # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── http.php            # cliente HTTP mínimo (sem curl)
 │   │   ├── apoioHttp.php       # pedido à API, CPF novo, paciente descartável
 │   │   ├── grupos/             # relógio, nome de busca, configuração, esquema, semeador, cpf, validação, ...
-│   │   └── casos/              # HTTP: crud, protocolo (CORS, 405, JSON), médicos, consultas e painel
+│   │   └── casos/              # HTTP: crud, protocolo (CORS, 405, JSON), médicos, consultas, painel e login
 │   └── src/
 │       ├── autoload.php        # autoload PSR-4 sem Composer
 │       ├── Bootstrap.php       # composition root (monta as dependências)
@@ -179,12 +187,13 @@ docker compose logs -f frontend
 │   ├── Dockerfile              # httpd:2.4-alpine
 │   ├── package.json            # só metadados + script de teste (sem dependências)
 │   ├── tests/                  # suíte do navegador, sem npm install
-│   │   ├── rodar.js            # runner: 194 casos (cpf, validação, api, formulário, navegação, menu, formatos, última resposta, validação de médico, horários, validação de consulta, gráfico)
+│   │   ├── rodar.js            # runner: 207 casos (cpf, validação, api, formulário, navegação, menu, formatos, última resposta, validação de médico, horários, validação de consulta, gráfico, sessão)
 │   │   ├── assertivas.js       # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── apoio/domFalso.js   # documento falso mínimo para testar o menu sem navegador
 │   │   └── grupos/             # um arquivo por grupo
 │   └── public/
 │       ├── index.html          # Painel (cards, agenda de hoje e gráfico)
+│       ├── login.html          # tela de login (sem menu)
 │       ├── pacientes.html      # cadastro de pacientes
 │       ├── agenda.html         # agenda do dia e nova consulta
 │       ├── medicos.html        # cadastro de médicos
@@ -192,7 +201,8 @@ docker compose logs -f frontend
 │       └── js/
 │           ├── config.js       # endereço da API
 │           ├── navegacao.js    # lista de páginas e qual está aberta (puro)
-│           ├── api.js          # cliente HTTP (fetch injetável)
+│           ├── api.js          # cliente HTTP (fetch injetável; manda o token, 401 leva ao login)
+│           ├── sessao.js       # token e usuário no sessionStorage
 │           ├── cpf.js          # máscara e validação de CPF
 │           ├── validador.js    # validação dos campos no navegador
 │           ├── validadorConsulta.js # validação da consulta nova
@@ -207,7 +217,7 @@ docker compose logs -f frontend
 │           │   ├── menu.js        # menu lateral (createElement, sem innerHTML)
 │           │   ├── agenda.js      # lista do dia, etiquetas de status e formulário da agenda
 │           │   └── historico.js   # histórico de consultas do paciente
-│           └── paginas/        # um script por página: comum, painel, pacientes, agenda, medicos
+│           └── paginas/        # um script por página: comum (guarda do login), login, painel, pacientes, agenda, medicos
 └── scripts/smoke-test.sh       # teste de fumaça do CRUD com curl
 ```
 
@@ -233,7 +243,9 @@ inteiro, então as rotas ficam na raiz.
 
 | Método   | Rota            | Descrição            | Sucesso |
 | -------- | --------------- | -------------------- | ------- |
-| `GET`    | `/health`       | Verificação de saúde | `200`   |
+| `GET`    | `/health`       | Verificação de saúde (sem token) | `200`   |
+| `POST`   | `/login`        | Entra: `{"email","senha"}` → token (sem token) | `200`   |
+| `POST`   | `/logout`       | Sai: o token deixa de valer | `204`   |
 | `GET`    | `/pacientes`      | Lista pacientes (`?busca=` filtra por nome ou CPF) | `200`   |
 | `GET`    | `/pacientes/{id}` | Busca um paciente     | `200`   |
 | `POST`   | `/pacientes`      | Cadastra paciente      | `201`   |
@@ -250,6 +262,25 @@ inteiro, então as rotas ficam na raiz.
 | `POST`   | `/consultas`      | Marca consulta (nasce `agendada`) | `201` |
 | `PATCH`  | `/consultas/{id}/status` | Muda o status: `{"status":"confirmada"}` | `200` |
 | `GET`    | `/painel`         | Números do dashboard para hoje e para o mês | `200` |
+
+**Login.** Todas as rotas, menos `/health` e `/login`, pedem o cabeçalho
+`Authorization: Bearer <token>`. Sem ele, com token inventado, vencido ou depois do logout:
+`401 nao_autenticado` ("Faça login para continuar."). E-mail ou senha errados dão
+`401 credenciais_invalidas` ("E-mail ou senha incorretos.", a mesma frase nos dois casos, para não
+revelar quais e-mails existem); campos vazios dão `422` com `fields.email` e `fields.senha`.
+
+```json
+{
+  "data": {
+    "token": "9f2c…(64 caracteres hexadecimais)",
+    "expira_em": "2026-12-08T21:00:00Z",
+    "usuario": { "id": 1, "nome": "Recepção", "email": "recepcao@clinica.local" }
+  }
+}
+```
+
+O `.htaccess` repassa o cabeçalho `Authorization` ao PHP (o Apache o esconde por padrão ao
+reescrever para `index.php`), e o `Request` também lê `REDIRECT_HTTP_AUTHORIZATION`.
 
 Consulta não tem `PUT` nem `DELETE`: para trocar o horário, cancela e marca de novo (o
 histórico fica). A consulta vem com os nomes junto, para a tela não fazer uma requisição por
@@ -360,6 +391,13 @@ o status antes).
 ### Exemplos com curl
 
 ```bash
+# 1. entrar e guardar o token (sem jq: o sed tira o campo do JSON)
+TOKEN=$(curl -s -X POST http://localhost:8081/login -H 'Content-Type: application/json' \
+  -d '{"email":"recepcao@clinica.local","senha":"recepcao123"}' | sed -n 's/.*"token":"\([0-9a-f]*\)".*/\1/p')
+
+# 2. daqui em diante, todo pedido leva o token
+alias curl='curl -H "Authorization: Bearer $TOKEN"'
+
 curl http://localhost:8081/pacientes
 
 curl 'http://localhost:8081/pacientes?busca=jose'
@@ -385,6 +423,8 @@ curl -X PATCH http://localhost:8081/consultas/12/status \
   -d '{"status":"cancelada"}'
 
 curl http://localhost:8081/painel
+
+curl -X POST http://localhost:8081/logout
 ```
 
 ---
@@ -459,10 +499,11 @@ Como o frontend (`:8080`) e a API (`:8081`) são origens diferentes, o navegador
 `fetch` sem autorização. A classe `Http/Cors.php` responde com:
 
 - `Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS` (o `PATCH` é o da troca de status);
+- `Access-Control-Allow-Headers: Content-Type, Authorization` (o `Authorization` leva o token do login);
 - `Access-Control-Allow-Origin` apenas para as origens listadas em `CORS_ALLOWED_ORIGINS`
   (padrão: `http://localhost:8080` e `http://127.0.0.1:8080`);
 - `Vary: Origin` em todas as respostas, inclusive quando a origem é negada;
-- resposta `204` para o *preflight* `OPTIONS`.
+- resposta `204` para o *preflight* `OPTIONS`, que não pede token (o navegador não o manda no preflight).
 
 A classe `Http/Cors.php` não chama `header()`: devolve um mapa de cabeçalhos que o
 `Bootstrap` anexa à `Response` (`withHeaders`). Assim a decisão fica testável,
@@ -575,10 +616,10 @@ Nenhuma regra de negócio mudou para trocar de banco: o `PacienteService` depend
 ### 7.1 Suítes automatizadas (sem PHPUnit)
 
 ```bash
-docker compose --profile testes run --rm unidade           # 485 casos, sem rede e sem banco em arquivo
-docker compose --profile testes run --rm unidade-mysql     # 97 casos: os contratos de paciente, médico, consulta e painel contra o MySQL
-docker compose --profile testes run --rm testes            # 105 casos HTTP, numa API própria com banco temporário
-docker compose --profile testes run --rm frontend-testes   # 194 casos do navegador, sem instalar nada
+docker compose --profile testes run --rm unidade           # 524 casos, sem rede e sem banco em arquivo
+docker compose --profile testes run --rm unidade-mysql     # 108 casos: os contratos de paciente, médico, consulta, painel e login contra o MySQL
+docker compose --profile testes run --rm testes            # 119 casos HTTP, numa API própria com banco temporário
+docker compose --profile testes run --rm frontend-testes   # 207 casos do navegador, sem instalar nada
 ```
 
 Ou direto na máquina, se houver `php` e `node`:
@@ -591,7 +632,9 @@ cd frontend && node tests/rodar.js                 # ou: bun tests/rodar.js
 
 A suíte HTTP nunca roda contra o banco de demonstração: `rodarIsolado.php` sobe o servidor
 embutido do PHP com um SQLite temporário e o relógio fixo (`APP_ENV=teste`), roda
-`tests/rodar.php` contra ele e apaga tudo no fim, passe ou falhe.
+`tests/rodar.php` contra ele e apaga tudo no fim, passe ou falhe. Ela também cria no banco
+temporário um usuário só seu (`suite@clinica.local`) e entra com ele antes dos casos; contra outra
+API, `APP_EMAIL` e `APP_SENHA` escolhem o usuário (padrão: o da recepção do seed).
 
 | Grupo | Casos | O que prova |
 | ----- | ----: | ----------- |
@@ -618,10 +661,13 @@ embutido do PHP com um SQLite temporário e o relógio fixo (`APP_ENV=teste`), r
 | `erros de consulta` | 3 | `UNIQUE` de `horario_ativo` vira `horario_conflito` (SQLite e MySQL); FK continua genérica |
 | `semeador de consultas` | 14 | determinístico, na grade, status coerente com o tempo, sem conflitos, só médicos ativos |
 | `painel` | 9 | "hoje" e "o mês" pelo relógio (inclusive na virada do ano), total sem canceladas, taxa de faltas com 4 casas e `null` sem base, agenda de hoje por hora |
+| `autenticação` | 14 | e-mail sem caixa e sem espaços, 422 por campo, a mesma frase para e-mail desconhecido e senha errada, token guardado só como SHA-256, sessão de 8 h pelo relógio, 401 vencida e depois do logout |
+| `token no cabeçalho` | 6 | `Bearer` sem caixa e com espaços, outro esquema, token vazio e o `REDIRECT_HTTP_AUTHORIZATION` do Apache |
+| `contrato de autenticação` | 11 × 2 | o `PdoAutenticacaoRepository` no SQLite e no MySQL: e-mail único, a sessão vale até 1 s antes de `expira_em` e não no instante dele, outro token não entra, remover apaga a sessão |
 | `contrato do painel` | 8 × 2 | as contagens do `PdoPainelRepository` no SQLite e no MySQL: bordas do dia e do mês, canceladas fora do gráfico, empate por nome, sempre `int` |
 | `contrato de consulta` | 36 (34 no dublê) × 3 | o `PdoConsultaRepository` (SQLite e MySQL) e o dublê: filtros, ordem, os dois `UNIQUE`, vaga liberada ao cancelar, contagens, `RESTRICT` |
 
-A suíte HTTP (`rodar.php`) cobre 28 testes (6 de médicos e especialidades, 3 de consultas: marcar, filtrar, conflito, troca de status, 422 e os 409 de exclusão, e 1 do painel, que compara os números antes e depois de marcar e mudar consultas): health, listagem, busca por nome sem acento, criação (201 + `Location`),
+A suíte HTTP (`rodar.php`) cobre 28 testes (6 de médicos e especialidades, 3 de consultas: marcar, filtrar, conflito, troca de status, 422 e os 409 de exclusão, 1 do painel, que compara os números antes e depois de marcar e mudar consultas, e 1 do login: 401 sem token e com token inventado, `/health` aberto, senha errada, 422, token de 64 caracteres que vence em 8 h, logout e o mesmo token recusado depois, e o preflight liberando `Authorization`): health, listagem, busca por nome sem acento, criação (201 + `Location`),
 422 por campo, CPF repetido, busca, atualização, exclusão (204 e 404 depois), rota inexistente, a rota antiga `/pessoas` (404),
 405 com `Allow`, JSON quebrado, `Content-Type` que não é JSON (415), `Content-Type` com caixa
 diferente (`Application/JSON` é aceito), id não numérico (404 da rota, sem tocar no banco),
@@ -651,9 +697,15 @@ listagem, busca, atualização, `404` ao atualizar/excluir id inexistente, `405`
 exclusão, `404` após exclusão e rota inexistente; médicos (criar, `?ativos=1`, excluir); e
 consultas sem gravar nada (`GET` com e sem `?data=`, `POST` inválido com `422`, `PATCH` de id
 inexistente com `404` e o preflight liberando `PATCH`); e o painel (`GET /painel` com as sete chaves).
+Antes de tudo ele confere o `401` sem token e entra com o usuário do seed (`SMOKE_EMAIL` e
+`SMOKE_SENHA` trocam o usuário); depois disso, todo `curl` do script leva o token.
 
 ### 7.3 Checklist manual
 
+00. abrir <http://127.0.0.1:8080> sem ter entrado → vai para a tela de login; "Entrar" com os campos
+    vazios mostra o erro embaixo de cada um; senha errada mostra "E-mail ou senha incorretos.";
+    com o usuário do seed abre o Painel, e o menu mostra "Recepção" e **Sair**; "Sair" volta ao login
+    e, se você colar a URL do Painel, ele pede login de novo;
 0. clicar em cada item do menu → abre a página certa, com o item marcado; no celular o menu fica no topo;
 1. em Pacientes, cadastrar um paciente válido → aparece na tabela;
 2. tentar CPF repetido → mensagem no campo CPF;
@@ -728,10 +780,14 @@ em `backend/tests/grupos/erros.php` — se o handler mudar, o teste avisa.
 
 ## 9. Limitações (importante)
 
-- Projeto **didático**: não há autenticação, autorização, HTTPS, rate limit nem paginação.
-- CPF/RG são dados pacienteis; use apenas dados fictícios (LGPD).
+- Projeto **didático**: há login (Etapa 6), mas só um perfil (recepção), sem autorização por
+  papel, sem HTTPS, sem limite de tentativas de login, sem troca de senha e sem paginação.
+- Sessões vencidas ficam na tabela `sessoes` até o usuário sair (não há limpeza automática);
+  elas já não valem, só ocupam espaço.
+- A senha do seed (`recepcao123`) é pública neste README: serve para demonstração, não para dados reais.
+- CPF/RG são dados pessoais; use apenas dados fictícios (LGPD).
 - `display_errors` está desligado no container; detalhes vão para `docker compose logs backend`.
-- Não use em produção sem adicionar autenticação, HTTPS, backups e *hardening* do Apache/PHP.
+- Não use em produção sem HTTPS, limite de tentativas, backups e *hardening* do Apache/PHP.
 
 ---
 
@@ -745,4 +801,6 @@ em `backend/tests/grupos/erros.php` — se o handler mudar, o teste avisa.
 | `localhost` fica carregando (Windows)   | o WSL pode ocupar `localhost` no IPv6; abra <http://127.0.0.1:8080> (o front chama a API no mesmo host) |
 | Aberto por IP da rede dá erro de CORS   | inclua a origem (ex.: `http://192.168.0.10:8080`) em `CORS_ALLOWED_ORIGINS` |
 | Alterações não aparecem                 | rebuild: `docker compose up --build`                         |
+| Toda página volta para o login          | a sessão venceu (8 h) ou o banco foi recriado; entre de novo |
+| `401` no `curl`                         | faltou `-H "Authorization: Bearer $TOKEN"` (veja os exemplos com curl) |
 | Quero começar com banco vazio           | `docker compose down -v && docker compose up --build`        |

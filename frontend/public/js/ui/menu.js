@@ -51,7 +51,7 @@ export function montarMenu(documento, container, caminho, usuario = null, aoSair
   nome.textContent = usuario.nome;
 
   const sair = documento.createElement('button');
-  sair.className = 'botao botao--secundario menu-sair';
+  sair.className = 'botao-secundario menu-sair';
   sair.setAttribute('type', 'button');
   sair.textContent = 'Sair';
   sair.addEventListener('click', () => aoSair?.());

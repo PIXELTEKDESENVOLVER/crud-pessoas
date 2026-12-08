@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar — Clínica</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="pagina-login">
+  <main class="login">
+    <section class="cartao login-cartao" aria-labelledby="titulo-login">
+      <p class="login-marca">Clínica</p>
+      <h1 id="titulo-login">Entrar</h1>
+      <p class="login-subtitulo">Acesso da recepção</p>
+
+      <form id="form-login" class="formulario" novalidate>
+        <div class="campo">
+          <label for="email">E-mail</label>
+          <input type="email" id="email" name="email" autocomplete="username" maxlength="160"
+                 aria-describedby="erro-email" required autofocus>
+          <p class="erro-campo" id="erro-email" data-erro-de="email" role="alert" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <input type="password" id="senha" name="senha" autocomplete="current-password"
+                 aria-describedby="erro-senha" required>
+          <p class="erro-campo" id="erro-senha" data-erro-de="senha" role="alert" hidden></p>
+        </div>
+
+        <div id="mensagem" class="mensagem" role="status" aria-live="polite" hidden></div>
+
+        <button type="submit" id="botao-entrar" class="botao-primario">Entrar</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="./js/paginas/login.js"></script>
+</body>
+</html>
