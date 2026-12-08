@@ -80,3 +80,26 @@ export function formatarDataHoraConsulta(dataHora) {
 
   return `${dia}/${mes}/${ano} ${formatarHora(dataHora)}`;
 }
+
+/** Taxa de faltas (fração da API) em "16,7%"; sem base, um traço. */
+export function formatarTaxa(taxa) {
+  if (typeof taxa !== 'number' || Number.isNaN(taxa)) {
+    return '—';
+  }
+
+  return `${(taxa * 100).toFixed(1).replace('.', ',')}%`;
+}
+
+/** "06/12/2026 às 20:56" no fuso do navegador (criado_em vem em UTC); traço quando não há data. */
+export function formatarDataHora(valor) {
+  const data = valor instanceof Date ? valor : new Date(typeof valor === 'string' && valor !== '' ? valor : NaN);
+
+  if (Number.isNaN(data.getTime())) {
+    return '—';
+  }
+
+  const dia = data.toLocaleDateString('pt-BR');
+  const hora = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+  return `${dia} às ${hora}`;
+}

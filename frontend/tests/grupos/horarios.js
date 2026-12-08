@@ -1,4 +1,4 @@
-import { acoesPermitidas, dataLocalISO, horariosDoDia, ROTULOS_DE_ACAO } from '../../public/js/horarios.js';
+import { acoesPermitidas, acoesRapidas, dataLocalISO, horariosDoDia, ROTULOS_DE_ACAO } from '../../public/js/horarios.js';
 import { afirmarIgual } from '../assertivas.js';
 
 /** Segunda, 07/12/2026: o mesmo "hoje" dos testes do backend. new Date(ano, mês-1, dia, h, min) é hora local. */
@@ -49,6 +49,12 @@ export function testeHorarios() {
     'rótulos dos botões',
   );
   casos += 1;
+
+  // Painel: só as ações rápidas (confirmar chegada e concluir), com as mesmas regras de tempo.
+  afirmarIgual(['confirmada'], acoesRapidas(consulta('2026-12-07 14:00:00'), as10), 'rápidas: agendada hoje só confirma (cancelar fica na agenda)');
+  afirmarIgual(['realizada'], acoesRapidas(consulta('2026-12-07 14:00:00', 'confirmada'), new Date(2026, 11, 7, 14, 30)), 'rápidas: confirmada no horário conclui');
+  afirmarIgual([], acoesRapidas(consulta('2026-12-06 14:00:00'), as10), 'rápidas: agendada de ontem não tem ação rápida');
+  casos += 3;
 
   return casos;
 }

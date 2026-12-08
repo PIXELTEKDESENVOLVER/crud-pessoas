@@ -2,10 +2,10 @@ import { testeApi } from './grupos/api.js';
 import { testeCpf } from './grupos/cpf.js';
 import { testeFormatos } from './grupos/formatos.js';
 import { testeFormulario } from './grupos/formulario.js';
+import { testeGrafico } from './grupos/grafico.js';
 import { testeHorarios } from './grupos/horarios.js';
 import { testeMenu } from './grupos/menu.js';
 import { testeNavegacao } from './grupos/navegacao.js';
-import { testeResumo } from './grupos/resumo.js';
 import { testeUltimaResposta } from './grupos/ultimaResposta.js';
 import { testeValidacao } from './grupos/validacao.js';
 import { testeValidacaoConsulta } from './grupos/validacaoConsulta.js';
@@ -27,7 +27,6 @@ const testes = [
   ['validação', testeValidacao],
   ['api', testeApi],
   ['formulário', testeFormulario],
-  ['resumo', testeResumo],
   ['navegação', testeNavegacao],
   ['menu', testeMenu],
   ['formatos', testeFormatos],
@@ -35,6 +34,7 @@ const testes = [
   ['validação de médico', testeValidacaoMedico],
   ['horários', testeHorarios],
   ['validação de consulta', testeValidacaoConsulta],
+  ['gráfico', testeGrafico],
 ];
 
 const inicio = performance.now();

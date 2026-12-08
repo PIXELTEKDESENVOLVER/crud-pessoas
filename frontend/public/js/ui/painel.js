@@ -1,4 +1,5 @@
-import { calcularResumo, formatarDataHora } from '../resumo.js';
+import { formatarDataHora } from '../formatos.js';
+import { calcularResumo } from '../resumo.js';
 
 /**
  * Cards do painel: total, cadastros de hoje e último cadastro.

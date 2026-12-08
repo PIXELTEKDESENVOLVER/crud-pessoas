@@ -85,3 +85,8 @@ export function acoesPermitidas(consulta, agora) {
 
   return DESTINOS.filter((destino) => permitidos.includes(destino) && regraDeTempo[destino]);
 }
+
+/** As ações rápidas do painel: confirmar chegada e concluir, quando valem agora. */
+export function acoesRapidas(consulta, agora) {
+  return acoesPermitidas(consulta, agora).filter((destino) => destino === 'confirmada' || destino === 'realizada');
+}

@@ -1,6 +1,5 @@
 import { formatarCpf } from '../cpf.js';
-import { calcularIdade, exibirConvenio, formatarTelefone } from '../formatos.js';
-import { formatarDataHora } from '../resumo.js';
+import { calcularIdade, exibirConvenio, formatarDataHora, formatarTelefone } from '../formatos.js';
 
 /**
  * Tabela de cadastros: estado de carregamento e renderização das linhas.

@@ -46,17 +46,3 @@ export function calcularResumo(pacientes, agora = new Date()) {
     ultimo: ultima === null ? null : { nome: ultima.nome, criadoEm: lerData(ultima.criado_em) },
   };
 }
-
-/** "06/12/2026 às 20:56" no fuso do navegador; traço quando não há data. */
-export function formatarDataHora(valor) {
-  const data = valor instanceof Date ? valor : lerData(valor);
-
-  if (data === null) {
-    return '—';
-  }
-
-  const dia = data.toLocaleDateString('pt-BR');
-  const hora = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-  return `${dia} às ${hora}`;
-}
