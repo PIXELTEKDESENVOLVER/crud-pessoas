@@ -298,9 +298,9 @@ Transições de status permitidas. Qualquer outra devolve `422`:
     teste do compose. Isso é **obrigatório** a partir da etapa 1, não opcional.
 - **HTTP: a suíte roda contra um backend de teste com banco próprio e vazio**, nunca contra o
   banco de demonstração.
-  - No compose, o serviço `backend-teste` usa a mesma imagem, com `SEED=0` e um banco que
-    começa vazio a cada execução.
-  - Localmente, um segundo `php -S` aponta para um `DB_PATH` temporário.
+  - O script `tests/rodarIsolado.php` sobe a própria API com `php -S` e um SQLite temporário,
+    roda a suíte e apaga tudo no fim. É o mesmo comando no Windows e no container de teste do
+    compose, e não precisa de um serviço extra.
   - Assim os casos podem criar consultas sem `DELETE` e checar valores exatos do `/painel`.
   - O relógio da API de teste pode ser fixado por variável de ambiente (`RELOGIO_FIXO`), aceita
     **só** quando `APP_ENV=teste`.
