@@ -60,8 +60,9 @@ final class Bootstrap
 
     private function pacienteService(): PacienteService
     {
-        $repositorio = new PdoPacienteRepository(Connection::create(Config::banco()), Config::relogio());
+        $relogio = Config::relogio();
+        $repositorio = new PdoPacienteRepository(Connection::create(Config::banco()), $relogio);
 
-        return new PacienteService($repositorio, new PacienteValidator());
+        return new PacienteService($repositorio, new PacienteValidator($relogio));
     }
 }

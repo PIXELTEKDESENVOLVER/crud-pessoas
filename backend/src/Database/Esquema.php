@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Database;
 
 use PDO;
+use PDOException;
 use RuntimeException;
 use Throwable;
 
@@ -24,10 +25,18 @@ final class Esquema
         }
 
         // Um comando por vez: nem todo driver aceita vários comandos num exec().
-        foreach (preg_split('/;\s*$/m', $sql) ?: [] as $comando) {
-            if (self::temSql($comando)) {
-                $pdo->exec($comando);
+        try {
+            foreach (preg_split('/;\s*$/m', $sql) ?: [] as $comando) {
+                if (self::temSql($comando)) {
+                    $pdo->exec($comando);
+                }
             }
+        } catch (PDOException $erro) {
+            // Num banco de versão anterior, CREATE TABLE IF NOT EXISTS não faz nada e
+            // um índice sobre coluna nova quebra antes da checagem: explica o motivo real.
+            self::verificar($pdo);
+
+            throw $erro;
         }
 
         self::verificar($pdo);
@@ -41,10 +50,10 @@ final class Esquema
     public static function verificar(PDO $pdo): void
     {
         try {
-            $pdo->query('SELECT nome_busca FROM pacientes LIMIT 0');
+            $pdo->query('SELECT nome_busca, data_nascimento, telefone, convenio FROM pacientes LIMIT 0');
         } catch (Throwable) {
             throw new RuntimeException(
-                'Banco antigo sem a coluna nome_busca: apague backend/var/ (local) ou rode docker compose down -v.',
+                'Banco de uma versão anterior (faltam colunas em pacientes): apague backend/var/ (local) ou rode docker compose down -v.',
             );
         }
     }

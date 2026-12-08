@@ -62,9 +62,9 @@ function testeErros(): int
 
     try {
         (new PdoPacienteRepository($pdo = bancoEmMemoria(), relogioDeTeste()))
-            ->criar(new Paciente(null, 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima'));
+            ->criar(pacienteDeTeste(null, 'Maria da Silva', '11144477735', ['rg' => 'MG-1234', 'nome_genitora' => 'Ana Lima']));
         (new PdoPacienteRepository($pdo, relogioDeTeste()))
-            ->criar(new Paciente(null, 'Outro Paciente', new Cpf('11144477735'), 'MG-1', 'Ana'));
+            ->criar(pacienteDeTeste(null, 'Outro Paciente', '11144477735', ['rg' => 'MG-1', 'nome_genitora' => 'Ana']));
         afirmar('o UNIQUE do schema deveria recusar o CPF repetido', false);
     } catch (PDOException $recusado) {
         $conflito = $handler->toResponse($recusado);

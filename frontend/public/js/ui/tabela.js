@@ -1,4 +1,5 @@
 import { formatarCpf } from '../cpf.js';
+import { calcularIdade, exibirConvenio, formatarTelefone } from '../formatos.js';
 import { formatarDataHora } from '../resumo.js';
 
 /**
@@ -6,7 +7,8 @@ import { formatarDataHora } from '../resumo.js';
  * Consulta o DOM sob demanda (sem efeito colateral no import).
  */
 
-const TOTAL_COLUNAS = 6;
+const TOTAL_COLUNAS = 7;
+const VAZIO_SEM_BUSCA = 'Nenhum paciente cadastrado ainda. Use o formulário acima para começar.';
 
 function elemento(seletor) {
   return document.querySelector(seletor);
@@ -28,7 +30,8 @@ export function exibirCarregando() {
   elemento('#contador').textContent = '';
 }
 
-export function renderizarTabela(pacientes, acoes) {
+/** `busca` é o termo usado (vazio = lista completa); muda só os textos de vazio e de contagem. */
+export function renderizarTabela(pacientes, acoes, busca = '') {
   const corpoTabela = elemento('#corpo-tabela');
   corpoTabela.replaceChildren();
 
@@ -36,10 +39,14 @@ export function renderizarTabela(pacientes, acoes) {
     corpoTabela.append(criarLinha(paciente, acoes));
   });
 
-  elemento('#estado-vazio').hidden = pacientes.length > 0;
+  const vazio = elemento('#estado-vazio');
+  vazio.hidden = pacientes.length > 0;
+  vazio.textContent = busca === '' ? VAZIO_SEM_BUSCA : `Nenhum paciente encontrado para "${busca}".`;
+
+  const verbo = busca === '' ? 'cadastrado' : 'encontrado';
   elemento('#contador').textContent = pacientes.length === 1
-    ? '1 paciente cadastrado.'
-    : `${pacientes.length} pacientes cadastrados.`;
+    ? `1 paciente ${verbo}.`
+    : `${pacientes.length} pacientes ${verbo}s.`;
 }
 
 function criarLinha(paciente, acoes) {
@@ -47,13 +54,18 @@ function criarLinha(paciente, acoes) {
   linha.append(
     criarCelula(paciente.nome),
     criarCelula(formatarCpf(paciente.cpf)),
-    criarCelula(paciente.rg),
-    criarCelula(paciente.nome_genitora),
+    criarCelula(textoDeIdade(calcularIdade(paciente.data_nascimento, new Date()))),
+    criarCelula(formatarTelefone(paciente.telefone)),
+    criarCelula(exibirConvenio(paciente.convenio)),
     criarCelula(formatarDataHora(paciente.criado_em)),
     criarCelulaAcoes(paciente, acoes),
   );
 
   return linha;
+}
+
+function textoDeIdade(anos) {
+  return anos === 1 ? '1 ano' : `${anos} anos`;
 }
 
 function criarCelula(texto) {

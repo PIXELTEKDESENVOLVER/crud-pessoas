@@ -15,6 +15,7 @@ declare(strict_types=1);
 require __DIR__ . '/assertivas.php';
 require_once dirname(__DIR__) . '/src/autoload.php';
 require_once __DIR__ . '/repositorioEmMemoria.php';
+require_once __DIR__ . '/apoioPaciente.php';
 require_once __DIR__ . '/contrato.php';
 
 foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {

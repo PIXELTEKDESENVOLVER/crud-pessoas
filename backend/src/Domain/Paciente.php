@@ -15,6 +15,9 @@ final class Paciente
         private readonly Cpf $cpf,
         private readonly string $rg,
         private readonly string $nomeGenitora,
+        private readonly string $dataNascimento,
+        private readonly string $telefone,
+        private readonly string $convenio,
         private readonly ?string $criadoEm = null,
     ) {
     }
@@ -44,6 +47,24 @@ final class Paciente
         return $this->nomeGenitora;
     }
 
+    /** Data de nascimento no formato Y-m-d. */
+    public function dataNascimento(): string
+    {
+        return $this->dataNascimento;
+    }
+
+    /** Telefone só com dígitos (DDD + número). */
+    public function telefone(): string
+    {
+        return $this->telefone;
+    }
+
+    /** Nome do convênio; vazio quando o atendimento é particular. */
+    public function convenio(): string
+    {
+        return $this->convenio;
+    }
+
     /**
      * Data e hora do cadastro (ISO 8601, UTC), preenchida pela persistência.
      * Nula enquanto o paciente ainda não foi gravado.
@@ -59,6 +80,16 @@ final class Paciente
      */
     public function comId(int $id): self
     {
-        return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora, $this->criadoEm);
+        return new self(
+            $id,
+            $this->nome,
+            $this->cpf,
+            $this->rg,
+            $this->nomeGenitora,
+            $this->dataNascimento,
+            $this->telefone,
+            $this->convenio,
+            $this->criadoEm,
+        );
     }
 }

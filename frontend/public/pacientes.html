@@ -81,6 +81,48 @@
               >
               <p class="erro-campo" id="erro-nome_genitora" data-erro-de="nome_genitora" role="alert" hidden></p>
             </div>
+
+            <div class="campo">
+              <label for="data_nascimento">Data de nascimento</label>
+              <input
+                type="date"
+                id="data_nascimento"
+                name="data_nascimento"
+                aria-describedby="erro-data_nascimento"
+                required
+              >
+              <p class="erro-campo" id="erro-data_nascimento" data-erro-de="data_nascimento" role="alert" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="telefone">Telefone</label>
+              <input
+                type="text"
+                id="telefone"
+                name="telefone"
+                inputmode="tel"
+                maxlength="20"
+                autocomplete="tel-national"
+                placeholder="(11) 98765-4321"
+                aria-describedby="erro-telefone"
+                required
+              >
+              <p class="erro-campo" id="erro-telefone" data-erro-de="telefone" role="alert" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="convenio">Convênio <span class="opcional">(opcional)</span></label>
+              <input
+                type="text"
+                id="convenio"
+                name="convenio"
+                maxlength="60"
+                autocomplete="off"
+                placeholder="Particular"
+                aria-describedby="erro-convenio"
+              >
+              <p class="erro-campo" id="erro-convenio" data-erro-de="convenio" role="alert" hidden></p>
+            </div>
           </div>
 
           <div class="acoes-formulario">
@@ -95,14 +137,25 @@
 
         <div id="mensagem" class="mensagem" role="status" aria-live="polite" hidden></div>
 
+        <div class="campo campo-busca">
+          <input
+            type="search"
+            id="busca"
+            aria-label="Buscar por nome ou CPF"
+            placeholder="Buscar por nome ou CPF"
+            autocomplete="off"
+          >
+        </div>
+
         <div class="tabela-rolagem">
           <table>
             <thead>
               <tr>
                 <th scope="col">Nome</th>
                 <th scope="col">CPF</th>
-                <th scope="col">RG</th>
-                <th scope="col">Nome da genitora</th>
+                <th scope="col">Idade</th>
+                <th scope="col">Telefone</th>
+                <th scope="col">Convênio</th>
                 <th scope="col">Cadastrado em</th>
                 <th scope="col">Ações</th>
               </tr>

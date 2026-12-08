@@ -1,4 +1,4 @@
-import { aplicarMascaraDeCpf } from '../../public/js/ui/formulario.js';
+import { aplicarMascaraDeCpf, aplicarMascaraDeTelefone } from '../../public/js/ui/formulario.js';
 import { afirmarIgual } from '../assertivas.js';
 
 /** Entrada de texto falsa: só o que a máscara lê e escreve. */
@@ -40,6 +40,14 @@ export function testeFormulario() {
   afirmarIgual('111.944.477-73', inserindo.value, 'descarta o 12º dígito em vez de crescer');
   casos += 1;
   afirmarIgual(5, inserindo.selectionStart, 'mantendo a posição relativa aos dígitos');
+  casos += 1;
+
+  // Etapa 2b: a mesma máscara com cursor serve ao telefone.
+  const telefone = entrada('11987654321', 4);
+  aplicarMascaraDeTelefone(telefone);
+  afirmarIgual('(11) 98765-4321', telefone.value, 'formata o telefone');
+  casos += 1;
+  afirmarIgual(7, telefone.selectionStart, 'e o cursor fica depois do 4º dígito');
   casos += 1;
 
   const vazio = entrada('', 0);

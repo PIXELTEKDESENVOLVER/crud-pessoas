@@ -29,6 +29,25 @@ function testeLista(): int
     return 3;
 }
 
+function testeBuscaPorNome(): int
+{
+    // Nome que só este teste cria; a busca vai sem acento e em maiúsculas.
+    $id = cadastrar(paciente(['nome' => 'Íris Quintanilha Busca']));
+    $outro = cadastrar(paciente(['nome' => 'Otávio Fora da Busca']));
+
+    $resposta = api('GET', '/pacientes?busca=' . rawurlencode('IRIS QUINTANILHA'));
+    $dados = corpo($resposta);
+
+    afirmarIgual(200, $resposta['status'], 'busca responde 200');
+    afirmarIgual(['Íris Quintanilha Busca'], array_column($dados['data'] ?? [], 'nome'), 'acha só o paciente buscado');
+    afirmarIgual(1, $dados['meta']['total'] ?? -1, 'meta.total conta o resultado da busca');
+
+    apagar($id);
+    apagar($outro);
+
+    return 3;
+}
+
 function testeCriar(): int
 {
     $dados = paciente();
@@ -62,7 +81,7 @@ function testeCriarInvalido(): int
     afirmarIgual(422, $resposta['status'], 'dados inválidos respondem 422');
     afirmarIgual('validation_error', $erro['code'] ?? '', 'com code validation_error');
     afirmarIgual(
-        ['nome', 'cpf', 'rg', 'nome_genitora'],
+        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento', 'telefone'],
         array_keys($erro['fields'] ?? []),
         'e um erro por campo',
     );
@@ -105,12 +124,18 @@ function testeBuscar(): int
 
     afirmarIgual(200, $encontrada['status'], 'buscar responde 200');
     afirmarIgual($dados['nome'], corpo($encontrada)['data']['nome'] ?? '', 'com o paciente certo');
+    $lido = corpo($encontrada)['data'] ?? [];
+    afirmarIgual(
+        ['1990-05-10', '11987654321', 'Unimed'],
+        [$lido['data_nascimento'] ?? null, $lido['telefone'] ?? null, $lido['convenio'] ?? null],
+        'com nascimento, telefone só com dígitos e convênio',
+    );
     afirmarIgual(404, $ausente['status'], 'id ausente responde 404');
     afirmarIgual('not_found', corpo($ausente)['error']['code'] ?? '', 'com code not_found');
 
     apagar($id);
 
-    return 4;
+    return 5;
 }
 
 function testeAtualizar(): int

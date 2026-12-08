@@ -20,6 +20,7 @@ use App\Tempo\RelogioFixo;
 
 require __DIR__ . '/assertivas.php';
 require_once dirname(__DIR__) . '/src/autoload.php';
+require_once __DIR__ . '/apoioPaciente.php';
 require_once __DIR__ . '/contrato.php';
 
 const BANCO_DE_TESTE = 'clinica_teste';

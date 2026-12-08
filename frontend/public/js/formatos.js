@@ -1,0 +1,51 @@
+import { somenteDigitos } from './cpf.js';
+
+/**
+ * Formatos de exibição do paciente. Módulo puro: sem DOM e sem relógio
+ * escondido (quem precisa de "hoje" recebe a data por parâmetro).
+ */
+
+/**
+ * Máscara progressiva: (11) 9, (11) 3456-7890, (11) 98765-4321.
+ * Mais de 11 dígitos (ex.: "+55 11 98765-4321" colado) não é cortado: cortar
+ * viraria outro telefone válido, "(55) 11987-6543". Os dígitos voltam sem
+ * máscara e o validador recusa.
+ */
+export function formatarTelefone(valor) {
+  const d = somenteDigitos(valor);
+
+  if (d === '' || d.length > 11) {
+    return d;
+  }
+
+  if (d.length <= 2) {
+    return `(${d}`;
+  }
+
+  const ddd = `(${d.slice(0, 2)}) `;
+  const numero = d.slice(2);
+  // Com 11 dígitos o número tem 9 (celular): 5 + 4. Até 10, 4 + 4.
+  const corte = d.length === 11 ? 5 : 4;
+
+  return numero.length <= corte ? ddd + numero : `${ddd}${numero.slice(0, corte)}-${numero.slice(corte)}`;
+}
+
+/**
+ * Anos completos entre 'YYYY-MM-DD' e o dia local de `hoje`.
+ * Quem nasceu em 29/02 completa ano em 01/03 nos anos não bissextos.
+ */
+export function calcularIdade(dataNascimento, hoje) {
+  const [ano, mes, dia] = dataNascimento.split('-').map(Number);
+  const hojeMes = hoje.getMonth() + 1;
+  const hojeDia = hoje.getDate();
+  const jaFezAnos = hojeMes > mes || (hojeMes === mes && hojeDia >= dia);
+
+  return hoje.getFullYear() - ano - (jaFezAnos ? 0 : 1);
+}
+
+/** Convênio vazio é atendimento particular. */
+export function exibirConvenio(convenio) {
+  const nome = String(convenio ?? '').trim();
+
+  return nome === '' ? 'Particular' : nome;
+}

@@ -13,9 +13,12 @@ use App\Domain\Paciente;
 interface PacienteRepository
 {
     /**
+     * Em ordem de nome. Com $busca, só quem tem o termo no nome (sem acento nem
+     * maiúsculas) ou, se o termo tiver dígitos, no CPF. Busca em branco = todos.
+     *
      * @return Paciente[]
      */
-    public function todos(): array;
+    public function todos(string $busca = ''): array;
 
     public function buscar(int $id): ?Paciente;
 

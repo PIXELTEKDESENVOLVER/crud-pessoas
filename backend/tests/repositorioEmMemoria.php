@@ -32,9 +32,16 @@ final class PacienteRepositoryEmMemoria implements PacienteRepository
     {
     }
 
-    public function todos(): array
+    public function todos(string $busca = ''): array
     {
-        $pacientes = array_values($this->pacientes);
+        $termo = NomeBusca::de($busca);
+        $digitos = preg_replace('/\D+/', '', $busca) ?? '';
+        $pacientes = array_values(array_filter(
+            $this->pacientes,
+            static fn (Paciente $p): bool => $termo === ''
+                || str_contains(NomeBusca::de($p->nome()), $termo)
+                || ($digitos !== '' && str_contains($p->cpf()->digitos(), $digitos)),
+        ));
 
         usort($pacientes, static function (Paciente $a, Paciente $b): int {
             $porNome = strcmp(NomeBusca::de($a->nome()), NomeBusca::de($b->nome()));
@@ -72,6 +79,9 @@ final class PacienteRepositoryEmMemoria implements PacienteRepository
             $paciente->cpf(),
             $paciente->rg(),
             $paciente->nomeGenitora(),
+            $paciente->dataNascimento(),
+            $paciente->telefone(),
+            $paciente->convenio(),
             RelogioDoSistema::carimboUtc($this->relogio->agora()),
         );
         $this->pacientes[(int) $gravada->id()] = $gravada;
@@ -96,6 +106,9 @@ final class PacienteRepositoryEmMemoria implements PacienteRepository
             $paciente->cpf(),
             $paciente->rg(),
             $paciente->nomeGenitora(),
+            $paciente->dataNascimento(),
+            $paciente->telefone(),
+            $paciente->convenio(),
             $this->pacientes[$id]->criadoEm(),
         );
 

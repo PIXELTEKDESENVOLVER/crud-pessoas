@@ -1,4 +1,5 @@
 import { formatarCpf, somenteDigitos } from '../cpf.js';
+import { formatarTelefone } from '../formatos.js';
 
 /**
  * Formulário de cadastro/edição: leitura dos campos, erros por campo
@@ -16,6 +17,9 @@ function campos() {
     cpf: elemento('#cpf'),
     rg: elemento('#rg'),
     nome_genitora: elemento('#nome_genitora'),
+    data_nascimento: elemento('#data_nascimento'),
+    telefone: elemento('#telefone'),
+    convenio: elemento('#convenio'),
   };
 }
 
@@ -27,6 +31,9 @@ export function obterDadosFormulario() {
     cpf: entradas.cpf.value,
     rg: entradas.rg.value,
     nome_genitora: entradas.nome_genitora.value,
+    data_nascimento: entradas.data_nascimento.value,
+    telefone: entradas.telefone.value,
+    convenio: entradas.convenio.value,
   };
 }
 
@@ -53,6 +60,9 @@ export function iniciarEdicao(paciente) {
   entradas.cpf.value = formatarCpf(paciente.cpf);
   entradas.rg.value = paciente.rg;
   entradas.nome_genitora.value = paciente.nome_genitora;
+  entradas.data_nascimento.value = paciente.data_nascimento;
+  entradas.telefone.value = formatarTelefone(paciente.telefone);
+  entradas.convenio.value = paciente.convenio;
   limparErros();
 
   elemento('#titulo-formulario').textContent = `Editar paciente #${paciente.id}`;
@@ -122,6 +132,9 @@ export function configurarEventosDeFormulario() {
   const entradas = campos();
 
   entradas.cpf.addEventListener('input', () => aplicarMascaraDeCpf(entradas.cpf));
+  entradas.telefone.addEventListener('input', () => aplicarMascaraDeTelefone(entradas.telefone));
+  // O calendário do navegador não oferece datas futuras (a validação continua valendo).
+  entradas.data_nascimento.max = hojeLocal();
 
   Object.entries(entradas).forEach(([nome, entrada]) => {
     entrada.addEventListener('input', () => limparErroCampo(nome));
@@ -137,9 +150,18 @@ export function configurarEventosDeFormulario() {
  * porque a máscara muda a quantidade de pontos mesmo com os mesmos dígitos.
  */
 export function aplicarMascaraDeCpf(entrada) {
+  aplicarMascara(entrada, formatarCpf);
+}
+
+/** A mesma máscara com cursor preservado, para o telefone. */
+export function aplicarMascaraDeTelefone(entrada) {
+  aplicarMascara(entrada, formatarTelefone);
+}
+
+function aplicarMascara(entrada, formatar) {
   const posicaoAnterior = entrada.selectionStart ?? entrada.value.length;
   const digitosAntesDoCursor = somenteDigitos(entrada.value.slice(0, posicaoAnterior)).length;
-  const formatado = formatarCpf(entrada.value);
+  const formatado = formatar(entrada.value);
 
   if (formatado === entrada.value) {
     return;
@@ -149,6 +171,14 @@ export function aplicarMascaraDeCpf(entrada) {
 
   const novaPosicao = posicaoAposDigitos(formatado, digitosAntesDoCursor);
   entrada.setSelectionRange(novaPosicao, novaPosicao);
+}
+
+function hojeLocal() {
+  const hoje = new Date();
+  const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoje.getDate()).padStart(2, '0');
+
+  return `${hoje.getFullYear()}-${mes}-${dia}`;
 }
 
 function posicaoAposDigitos(texto, quantidade) {

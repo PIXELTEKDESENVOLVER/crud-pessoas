@@ -16,7 +16,7 @@ function servicoDeTeste(): array
 {
     $repositorio = new PacienteRepositoryEmMemoria(relogioDeTeste());
 
-    return [$repositorio, new PacienteService($repositorio, new PacienteValidator())];
+    return [$repositorio, new PacienteService($repositorio, new PacienteValidator(relogioDeTeste()))];
 }
 
 function testeServico(): int
@@ -77,7 +77,7 @@ function testeServico(): int
     afirmar('dados inválidos viram ValidationException', $invalida instanceof ValidationException);
     $casos++;
     afirmarIgual(
-        ['nome', 'cpf', 'rg', 'nome_genitora'],
+        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento', 'telefone'],
         $invalida instanceof ValidationException ? array_keys($invalida->fields()) : [],
         'com um erro por campo',
     );
