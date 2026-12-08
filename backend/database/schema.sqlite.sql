@@ -37,3 +37,26 @@ CREATE TABLE IF NOT EXISTS medicos (
 CREATE UNIQUE INDEX IF NOT EXISTS uk_medicos_crm ON medicos (crm_numero, crm_uf);
 
 CREATE INDEX IF NOT EXISTS idx_medicos_nome_busca ON medicos (nome_busca);
+
+-- Etapa 4: consultas. data_hora é o horário local da clínica ('Y-m-d H:i:00').
+-- horario_ativo = data_hora enquanto a consulta não é cancelada, NULL depois:
+-- os dois UNIQUE impedem duas consultas ativas no mesmo horário para o mesmo
+-- médico ou paciente, mesmo com duas requisições ao mesmo tempo. Vários NULL
+-- convivem num UNIQUE, então as canceladas não ocupam a vaga.
+CREATE TABLE IF NOT EXISTS consultas (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    paciente_id    INTEGER NOT NULL REFERENCES pacientes (id) ON DELETE RESTRICT,
+    medico_id      INTEGER NOT NULL REFERENCES medicos (id) ON DELETE RESTRICT,
+    data_hora      TEXT NOT NULL,
+    horario_ativo  TEXT NULL,
+    status         VARCHAR(10) NOT NULL CHECK (status IN ('agendada', 'confirmada', 'realizada', 'cancelada', 'faltou')),
+    observacao     VARCHAR(500) NOT NULL DEFAULT '',
+    criado_em      VARCHAR(20) NOT NULL,
+    atualizado_em  VARCHAR(20) NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_consultas_medico_horario_ativo ON consultas (medico_id, horario_ativo);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_consultas_paciente_horario_ativo ON consultas (paciente_id, horario_ativo);
+
+CREATE INDEX IF NOT EXISTS idx_consultas_data_hora ON consultas (data_hora);
