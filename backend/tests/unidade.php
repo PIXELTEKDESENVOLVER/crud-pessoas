@@ -47,6 +47,7 @@ $testes = [
     'semeador' => 'testeSemeador',
     'cpf' => 'testeCpf',
     'validação' => 'testeValidacao',
+    'validação de médico' => 'testeValidacaoMedico',
     'resultado' => 'testeResultado',
     'rotas' => 'testeRotas',
     'serviço' => 'testeServico',
