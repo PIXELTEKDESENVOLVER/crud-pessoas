@@ -20,6 +20,7 @@ require __DIR__ . '/http.php';
 require __DIR__ . '/apoioHttp.php';
 require __DIR__ . '/casos/crud.php';
 require __DIR__ . '/casos/protocolo.php';
+require __DIR__ . '/casos/medicos.php';
 
 define('URL', rtrim(getenv('APP_URL') ?: 'http://localhost:8081', '/'));
 define('ORIGEM', getenv('ORIGEM_PERMITIDA') ?: 'http://localhost:8080');
@@ -43,6 +44,12 @@ $testes = [
     'id não numérico' => 'testeIdNaoNumerico',
     'cors' => 'testeCors',
     'conteúdo json' => 'testeConteudoJson',
+    'médicos' => 'testeMedicos',
+    'médico inválido' => 'testeMedicoInvalido',
+    'crm repetido' => 'testeCrmRepetido',
+    'médicos ativos' => 'testeMedicosAtivos',
+    'especialidades' => 'testeEspecialidades',
+    'médico id não numérico' => 'testeMedicoIdNaoNumerico',
 ];
 
 $inicio = hrtime(true);

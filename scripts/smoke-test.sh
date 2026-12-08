@@ -168,6 +168,24 @@ echo "== 11. Rota inexistente =="
 status=$(status_http "$API_URL/nao-existe")
 verificar_status 'GET /nao-existe' '404' "$status"
 
+echo "== 12. Médicos =="
+status=$(status_http "$API_URL/especialidades")
+verificar_status 'GET /especialidades' '200' "$status"
+
+crm=$(( (RANDOM * 32768 + RANDOM) % 9000000 + 1000000 ))
+resposta=$(curl -s -w '\n%{http_code}' -X POST "$API_URL/medicos" \
+  -H 'Content-Type: application/json' \
+  -d "{\"nome\":\"Carlos Pereira\",\"crm_numero\":\"$crm\",\"crm_uf\":\"SP\",\"especialidade\":\"Cardiologia\"}")
+status=$(echo "$resposta" | tail -n 1)
+id_medico=$(echo "$resposta" | sed '$d' | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+verificar_status 'POST /medicos' '201' "$status"
+
+status=$(status_http "$API_URL/medicos?ativos=1")
+verificar_status 'GET /medicos?ativos=1' '200' "$status"
+
+status=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API_URL/medicos/$id_medico")
+verificar_status "DELETE /medicos/$id_medico" '204' "$status"
+
 if [ "$falhas" -gt 0 ]; then
   echo
   echo "Resultado: $falhas verificação(ões) com falha."
