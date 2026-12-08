@@ -84,7 +84,7 @@ verificar_status 'Header Access-Control-Allow-Origin' \
 
 echo "== 4. Cadastro (POST) =="
 cpf=$(gerar_cpf_valido)
-payload=$(printf '{"nome":"Maria da Silva","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}' "$cpf")
+payload=$(printf '{"nome":"Maria da Silva","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva","data_nascimento":"1985-03-20","telefone":"(31) 3456-7890","convenio":""}' "$cpf")
 
 resposta=$(curl -s -w '\n%{http_code}' -X POST "$API_URL/pacientes" \
   -H 'Content-Type: application/json' -d "$payload")
@@ -107,7 +107,7 @@ verificar_status 'POST /pacientes (CPF repetido)' '422' "$status"
 
 echo "== 6. CPF inválido deve ser rejeitado =="
 status=$(status_http -X POST "$API_URL/pacientes" -H 'Content-Type: application/json' \
-  -d '{"nome":"Joao Souza","cpf":"111.111.111-11","rg":"MG-1234567","nome_genitora":"Rita Souza"}')
+  -d '{"nome":"Joao Souza","cpf":"111.111.111-11","rg":"MG-1234567","nome_genitora":"Rita Souza","data_nascimento":"1985-03-20","telefone":"(31) 3456-7890"}')
 verificar_status 'POST /pacientes (CPF inválido)' '422' "$status"
 
 echo "== 7. Listagem e busca (GET) =="
@@ -118,7 +118,7 @@ status=$(status_http "$API_URL/pacientes/$id")
 verificar_status "GET /pacientes/$id" '200' "$status"
 
 echo "== 8. Atualização (PUT) =="
-atualizado=$(printf '{"nome":"Maria da Silva Santos","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}' "$cpf")
+atualizado=$(printf '{"nome":"Maria da Silva Santos","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva","data_nascimento":"1985-03-20","telefone":"(31) 3456-7890","convenio":""}' "$cpf")
 resposta=$(curl -s -w '\n%{http_code}' -X PUT "$API_URL/pacientes/$id" \
   -H 'Content-Type: application/json' -d "$atualizado")
 status=$(echo "$resposta" | tail -n 1)

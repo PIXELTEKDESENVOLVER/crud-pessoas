@@ -62,7 +62,7 @@ function testeCriarInvalido(): int
     afirmarIgual(422, $resposta['status'], 'dados inválidos respondem 422');
     afirmarIgual('validation_error', $erro['code'] ?? '', 'com code validation_error');
     afirmarIgual(
-        ['nome', 'cpf', 'rg', 'nome_genitora'],
+        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento', 'telefone'],
         array_keys($erro['fields'] ?? []),
         'e um erro por campo',
     );
