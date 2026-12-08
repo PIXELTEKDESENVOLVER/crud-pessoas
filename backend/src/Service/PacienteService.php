@@ -7,8 +7,10 @@ namespace App\Service;
 use App\Domain\Cpf;
 use App\Domain\Paciente;
 use App\Domain\PacienteValidatorInterface;
+use App\Exception\ConflitoException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
+use App\Repository\ConsultasDoPaciente;
 use App\Repository\PacienteRepository;
 
 /**
@@ -23,6 +25,7 @@ final class PacienteService
     public function __construct(
         private readonly PacienteRepository $repository,
         private readonly PacienteValidatorInterface $validator,
+        private readonly ConsultasDoPaciente $consultas,
     ) {
     }
 
@@ -76,6 +79,17 @@ final class PacienteService
 
     public function remover(int $id): void
     {
+        $this->buscar($id);
+
+        // Checa antes para devolver o código certo; a chave estrangeira RESTRICT
+        // é a rede de segurança (no banco ela viraria um integrity_conflict genérico).
+        if ($this->consultas->contarDoPaciente($id) > 0) {
+            throw new ConflitoException(
+                'paciente_com_consultas',
+                'Este paciente tem consultas registradas e não pode ser excluído.',
+            );
+        }
+
         if (!$this->repository->remover($id)) {
             throw new NotFoundException('Paciente não encontrado.');
         }

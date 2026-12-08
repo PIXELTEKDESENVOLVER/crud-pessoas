@@ -17,7 +17,9 @@ use App\Http\Response;
 use App\Http\Router;
 use App\Repository\PdoMedicoRepository;
 use App\Repository\PdoPacienteRepository;
-use App\Repository\SemConsultas;
+use App\Repository\PdoConsultaRepository;
+use App\Domain\ConsultaValidator;
+use App\Service\ConsultaService;
 use App\Service\MedicoService;
 use App\Service\PacienteService;
 use Throwable;
@@ -67,16 +69,35 @@ final class Bootstrap
     private function pacienteService(): PacienteService
     {
         $relogio = Config::relogio();
-        $repositorio = new PdoPacienteRepository(Connection::create(Config::banco()), $relogio);
+        $pdo = Connection::create(Config::banco());
 
-        return new PacienteService($repositorio, new PacienteValidator($relogio));
+        return new PacienteService(
+            new PdoPacienteRepository($pdo, $relogio),
+            new PacienteValidator($relogio),
+            new PdoConsultaRepository($pdo, $relogio),
+        );
     }
 
     private function medicoService(): MedicoService
     {
-        $repositorio = new PdoMedicoRepository(Connection::create(Config::banco()), Config::relogio());
+        $relogio = Config::relogio();
+        $pdo = Connection::create(Config::banco());
 
-        // SemConsultas até a Etapa 4, quando as consultas passam a existir.
-        return new MedicoService($repositorio, new MedicoValidator(), new SemConsultas());
+        // As consultas reais respondem aos 409 de exclusão e de desativação.
+        return new MedicoService(new PdoMedicoRepository($pdo, $relogio), new MedicoValidator(), new PdoConsultaRepository($pdo, $relogio));
+    }
+
+    private function consultaService(): ConsultaService
+    {
+        $relogio = Config::relogio();
+        $pdo = Connection::create(Config::banco());
+
+        return new ConsultaService(
+            new PdoConsultaRepository($pdo, $relogio),
+            new PdoPacienteRepository($pdo, $relogio),
+            new PdoMedicoRepository($pdo, $relogio),
+            new ConsultaValidator($relogio),
+            $relogio,
+        );
     }
 }

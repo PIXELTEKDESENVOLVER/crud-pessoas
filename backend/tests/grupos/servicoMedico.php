@@ -9,7 +9,10 @@ use App\Exception\ValidationException;
 use App\Http\ErrorHandler;
 use App\Repository\ConsultasDoMedico;
 use App\Repository\PdoMedicoRepository;
-use App\Repository\SemConsultas;
+use App\Repository\PdoConsultaRepository;
+use App\Repository\PdoPacienteRepository;
+use App\Domain\Consulta;
+use App\Domain\Horario;
 use App\Service\MedicoService;
 
 /**
@@ -134,9 +137,6 @@ function testeServicoMedico(): int
     afirmar('excluir inexistente dá 404', capturar(static fn () => $servico->remover(999)) instanceof NotFoundException);
     $casos += 2;
 
-    afirmarIgual(0, (new SemConsultas())->contarTodas(1) + (new SemConsultas())->contarPendentes(1), 'SemConsultas responde 0 até a Etapa 4');
-    $casos++;
-
     return $casos;
 }
 
@@ -169,6 +169,38 @@ function testeErrosDeMedico(): int
         );
         $casos++;
     }
+
+    return $casos;
+}
+
+/** As consultas de verdade (Etapa 4) no lugar do dublê: pendentes e exclusão. */
+function testeMedicoComConsultasReais(): int
+{
+    $casos = 0;
+    $pdo = bancoEmMemoria();
+    $consultas = new PdoConsultaRepository($pdo, relogioDeTeste());
+    $servico = new MedicoService(new PdoMedicoRepository($pdo, relogioDeTeste()), new MedicoValidator(), $consultas);
+    $carlos = $servico->criar(dadosMedicoValidos());
+    $ana = (new PdoPacienteRepository($pdo, relogioDeTeste()))->criar(pacienteDeTeste(null, 'Ana Lima', '52998224725'));
+    $amanha = $consultas->criar(new Consulta(null, (int) $ana->id(), (int) $carlos->id(), Horario::de('2026-12-08 10:00'), 'agendada'));
+
+    $pendente = capturar(static fn () => $servico->atualizar((int) $carlos->id(), dadosMedicoValidos(['ativo' => false])));
+    afirmarIgual(
+        ['medico_com_consultas_pendentes', ['pendentes' => 1]],
+        $pendente instanceof ConflitoException ? [$pendente->codigo(), $pendente->detalhes()] : get_debug_type($pendente),
+        'uma consulta amanhã bloqueia a desativação',
+    );
+    $casos++;
+
+    $consultas->mudarStatus((int) $amanha->id(), 'agendada', 'cancelada');
+    afirmarIgual(false, $servico->atualizar((int) $carlos->id(), dadosMedicoValidos(['ativo' => false]))->ativo(), 'depois de cancelar, desativa');
+    $exclusao = capturar(static fn () => $servico->remover((int) $carlos->id()));
+    afirmarIgual(
+        'medico_com_consultas',
+        $exclusao instanceof ConflitoException ? $exclusao->codigo() : get_debug_type($exclusao),
+        'a consulta cancelada ainda impede a exclusão (histórico)',
+    );
+    $casos += 2;
 
     return $casos;
 }
