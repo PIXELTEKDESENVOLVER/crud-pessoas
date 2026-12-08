@@ -4,8 +4,11 @@ import { itensDoMenu } from '../navegacao.js';
  * Monta o menu lateral dentro de `container`, com a página de `caminho` marcada.
  * Usa só createElement e textContent (nunca innerHTML) e substitui o que já
  * houver no container, então chamar de novo não duplica.
+ *
+ * Etapa 6: com `usuario`, acrescenta um rodapé com o nome e o botão "Sair",
+ * que chama `aoSair`.
  */
-export function montarMenu(documento, container, caminho) {
+export function montarMenu(documento, container, caminho, usuario = null, aoSair = null) {
   const marca = documento.createElement('a');
   marca.className = 'menu-marca';
   marca.setAttribute('href', 'index.html');
@@ -33,5 +36,27 @@ export function montarMenu(documento, container, caminho) {
   }
 
   nav.appendChild(lista);
-  container.replaceChildren(marca, nav);
+
+  if (!usuario) {
+    container.replaceChildren(marca, nav);
+
+    return;
+  }
+
+  const rodape = documento.createElement('div');
+  rodape.className = 'menu-usuario';
+
+  const nome = documento.createElement('span');
+  nome.className = 'menu-usuario-nome';
+  nome.textContent = usuario.nome;
+
+  const sair = documento.createElement('button');
+  sair.className = 'botao-secundario menu-sair';
+  sair.setAttribute('type', 'button');
+  sair.textContent = 'Sair';
+  sair.addEventListener('click', () => aoSair?.());
+
+  rodape.appendChild(nome);
+  rodape.appendChild(sair);
+  container.replaceChildren(marca, nav, rodape);
 }

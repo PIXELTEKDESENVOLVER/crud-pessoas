@@ -35,6 +35,7 @@ async function mudarStatus(consulta, novoStatus) {
   await carregarPainel();
 }
 
-iniciarPagina();
-ui.exibirCarregando();
-carregarPainel();
+if (iniciarPagina()) {
+  ui.exibirCarregando();
+  carregarPainel();
+}

@@ -127,7 +127,10 @@ async function carregarEspecialidades() {
 }
 
 function iniciar() {
-  iniciarPagina();
+  if (!iniciarPagina()) {
+    return;
+  }
+
   ui.preencherOpcoes('#crm_uf', UFS);
   document.querySelector('#form-medico').addEventListener('submit', salvar);
   document.querySelector('#botao-cancelar').addEventListener('click', () => {

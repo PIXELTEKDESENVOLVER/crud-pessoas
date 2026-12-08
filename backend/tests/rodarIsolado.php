@@ -16,11 +16,18 @@ declare(strict_types=1);
 use App\Database\ConfiguracaoBanco;
 use App\Database\Connection;
 use App\Database\Esquema;
+use App\Domain\Usuario;
+use App\Repository\PdoAutenticacaoRepository;
+use App\Tempo\RelogioDoSistema;
+use App\Tempo\RelogioFixo;
 
 require dirname(__DIR__) . '/src/autoload.php';
 
 const RELOGIO_DA_SUITE = '2026-12-07 10:00:00';
 const ORIGEM_DA_SUITE = 'http://localhost:8080';
+// Usuário só do banco temporário: a suíte entra com ele antes dos casos (5.5).
+const EMAIL_DA_SUITE = 'suite@clinica.local';
+const SENHA_DA_SUITE = 'senha-da-suite-123';
 
 function portaLivre(int $inicial): int
 {
@@ -65,7 +72,12 @@ $servidor = null;
 $codigoDeSaida = 1;
 
 try {
-    Esquema::aplicar(Connection::create(ConfiguracaoBanco::sqlite($banco)), 'sqlite');
+    $pdo = Connection::create(ConfiguracaoBanco::sqlite($banco));
+    Esquema::aplicar($pdo, 'sqlite');
+    $relogio = new RelogioFixo(new DateTimeImmutable(RELOGIO_DA_SUITE, new DateTimeZone(RelogioDoSistema::FUSO)));
+    (new PdoAutenticacaoRepository($pdo, $relogio))
+        ->criarUsuario(new Usuario(null, 'Suíte HTTP', EMAIL_DA_SUITE, password_hash(SENHA_DA_SUITE, PASSWORD_DEFAULT)));
+    $pdo = null;
 
     $porta = portaLivre(8099);
     $url = "http://127.0.0.1:$porta";
@@ -96,7 +108,7 @@ try {
         [0 => STDIN, 1 => STDOUT, 2 => STDERR],
         $tubosDaSuite,
         $raiz,
-        ambienteCom(['APP_URL' => $url, 'ORIGEM_PERMITIDA' => ORIGEM_DA_SUITE]),
+        ambienteCom(['APP_URL' => $url, 'ORIGEM_PERMITIDA' => ORIGEM_DA_SUITE, 'APP_EMAIL' => EMAIL_DA_SUITE, 'APP_SENHA' => SENHA_DA_SUITE]),
     );
 
     $codigoDeSaida = is_resource($suite) ? proc_close($suite) : 1;

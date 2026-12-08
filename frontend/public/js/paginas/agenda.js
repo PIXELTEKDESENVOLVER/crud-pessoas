@@ -116,7 +116,10 @@ async function carregarSelects() {
 }
 
 function iniciar() {
-  iniciarPagina();
+  if (!iniciarPagina()) {
+    return;
+  }
+
   const hoje = dataLocalISO(new Date());
   campo('#filtro-dia').value = hoje;
   campo('#data').value = hoje;

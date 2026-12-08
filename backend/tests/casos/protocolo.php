@@ -40,9 +40,9 @@ function testeMetodoNaoPermitido(): int
 
 function testeJsonInvalido(): int
 {
-    $resposta = requisitar(URL . '/pacientes', 'POST', '{"nome":', [
+    $resposta = requisitar(URL . '/pacientes', 'POST', '{"nome":', comToken([
         'Content-Type' => 'application/json',
-    ]);
+    ]));
 
     afirmarIgual(400, $resposta['status'], 'JSON quebrado responde 400');
     afirmarIgual('invalid_json', corpo($resposta)['error']['code'] ?? '', 'com code invalid_json');
@@ -52,9 +52,9 @@ function testeJsonInvalido(): int
 
 function testeTipoDeConteudo(): int
 {
-    $resposta = requisitar(URL . '/pacientes', 'POST', '{"nome":"x"}', [
+    $resposta = requisitar(URL . '/pacientes', 'POST', '{"nome":"x"}', comToken([
         'Content-Type' => 'text/plain',
-    ]);
+    ]));
 
     afirmarIgual(415, $resposta['status'], 'corpo sem Content-Type JSON responde 415');
     afirmarIgual(
@@ -68,7 +68,7 @@ function testeTipoDeConteudo(): int
         'e a mensagem ensina o cabeçalho certo',
     );
 
-    $semCorpo = requisitar(URL . '/pacientes', 'POST', null);
+    $semCorpo = requisitar(URL . '/pacientes', 'POST', null, comToken());
 
     afirmarIgual(
         415,
@@ -82,9 +82,9 @@ function testeTipoDeConteudo(): int
 function testeTipoDeConteudoSemCaixa(): int
 {
     // O nome do tipo é case-insensitive (RFC 9110); "Application/JSON" vale.
-    $resposta = requisitar(URL . '/pacientes', 'POST', '{"nome":', [
+    $resposta = requisitar(URL . '/pacientes', 'POST', '{"nome":', comToken([
         'Content-Type' => 'Application/JSON; charset=UTF-8',
-    ]);
+    ]));
 
     afirmarIgual(
         400,
@@ -151,6 +151,11 @@ function testeCors(): int
         $preflight['cabecalhos']['access-control-allow-methods'] ?? '',
         'inclusive PATCH, da troca de status (Etapa 4)',
     );
+    afirmarContem(
+        'Authorization',
+        $preflight['cabecalhos']['access-control-allow-headers'] ?? '',
+        'e o cabeçalho Authorization, do login (Etapa 6)',
+    );
     afirmarIgual(
         ORIGEM,
         $permitida['cabecalhos']['access-control-allow-origin'] ?? '',
@@ -161,7 +166,7 @@ function testeCors(): int
         !isset($estranha['cabecalhos']['access-control-allow-origin']),
     );
 
-    return 6;
+    return 7;
 }
 
 function testeConteudoJson(): int

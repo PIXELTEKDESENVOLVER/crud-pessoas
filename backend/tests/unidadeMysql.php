@@ -14,6 +14,7 @@ declare(strict_types=1);
 use App\Database\ConfiguracaoBanco;
 use App\Database\Connection;
 use App\Database\Esquema;
+use App\Repository\PdoAutenticacaoRepository;
 use App\Repository\PdoConsultaRepository;
 use App\Repository\PdoMedicoRepository;
 use App\Repository\PdoPacienteRepository;
@@ -28,12 +29,15 @@ require_once __DIR__ . '/contrato.php';
 require_once __DIR__ . '/contratoMedico.php';
 require_once __DIR__ . '/contratoConsulta.php';
 require_once __DIR__ . '/contratoPainel.php';
+require_once __DIR__ . '/contratoAutenticacao.php';
 
 const BANCO_DE_TESTE = 'clinica_teste';
 
-/** Apaga e recria as tabelas; consultas primeiro, por causa das chaves estrangeiras. */
+/** Apaga e recria as tabelas; as que têm chave estrangeira primeiro (sessões e consultas). */
 function recriarTabelas(PDO $pdo): void
 {
+    $pdo->exec('DROP TABLE IF EXISTS sessoes');
+    $pdo->exec('DROP TABLE IF EXISTS usuarios');
     $pdo->exec('DROP TABLE IF EXISTS consultas');
     $pdo->exec('DROP TABLE IF EXISTS medicos');
     $pdo->exec('DROP TABLE IF EXISTS pacientes');
@@ -89,6 +93,10 @@ try {
     );
     $casos += $doPainel;
     echo "ok    contrato do painel: mysql ($doPainel casos)\n";
+
+    $deAutenticacao = contratoAutenticacao(new PdoAutenticacaoRepository($pdo, $relogio), 'mysql');
+    $casos += $deAutenticacao;
+    echo "ok    contrato de autenticação: mysql ($deAutenticacao casos)\n";
 } catch (Throwable $erro) {
     $falhas++;
     echo "FALHA contrato: mysql\n      " . str_replace("\n", "\n      ", $erro->getMessage()) . "\n";
@@ -96,6 +104,6 @@ try {
 
 $duracao = (hrtime(true) - $inicio) / 1e6;
 
-echo "\n4 grupos, $casos casos, $falhas falha(s) em " . number_format($duracao, 1, ',', '.') . " ms\n";
+echo "\n5 grupos, $casos casos, $falhas falha(s) em " . number_format($duracao, 1, ',', '.') . " ms\n";
 
 exit($falhas === 0 ? 0 : 1);

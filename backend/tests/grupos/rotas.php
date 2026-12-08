@@ -35,6 +35,7 @@ function testeRotas(): int
     $construcoesDeMedico = 0;
     $construcoesDeConsulta = 0;
     $construcoesDePainel = 0;
+    $construcoesDeAutenticacao = 0;
 
     Routes::register(
         $router,
@@ -57,6 +58,11 @@ function testeRotas(): int
             $construcoesDePainel++;
 
             throw new UnexpectedValueException('fábrica do painel chamada');
+        },
+        static function () use (&$construcoesDeAutenticacao): never {
+            $construcoesDeAutenticacao++;
+
+            throw new OverflowException('fábrica de autenticação chamada');
         },
     );
 
@@ -123,6 +129,23 @@ function testeRotas(): int
         'POST /painel dá 405 com Allow: GET',
     );
     $casos++;
+
+    // Etapa 6: /login e /logout só aceitam POST e usam a fábrica de autenticação.
+    foreach (['/login', '/logout'] as $caminho) {
+        afirmar(
+            "POST $caminho chama a fábrica de autenticação",
+            capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('POST', $caminho))) instanceof OverflowException,
+        );
+        $casos++;
+    }
+    afirmarIgual(2, $construcoesDeAutenticacao, 'uma construção por requisição de login ou logout');
+    $getLogin = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/login')));
+    afirmarIgual(
+        ['POST'],
+        $getLogin instanceof App\Exception\MethodNotAllowedException ? $getLogin->allowedMethods() : get_debug_type($getLogin),
+        'GET /login dá 405 com Allow: POST',
+    );
+    $casos += 2;
 
     $ausente = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/pacientes/abc')));
     afirmar(

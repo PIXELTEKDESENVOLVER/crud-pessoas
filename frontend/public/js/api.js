@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './config.js';
+import { sessao } from './sessao.js';
 
 /**
  * Erro de API com status HTTP e erros por campo (quando houver).
@@ -30,16 +31,32 @@ async function lerJson(response) {
  *
  * `baseUrl` e `fetchImpl` entram por parâmetro para permitir testes
  * sem rede e sem depender de globais (inversão de dependência).
+ *
+ * Etapa 6: `lerToken` dá o token do login, que vai como Authorization: Bearer.
+ * Um 401 fora do /login quer dizer sessão vencida ou ausente: chama
+ * `aoNaoAutenticado` (por padrão, esquece a sessão e abre a tela de login).
  */
+function sairParaOLogin() {
+  sessao.apagar();
+  globalThis.location?.assign('login.html');
+}
+
 function criarRequisicao({
   baseUrl = API_BASE_URL,
   fetchImpl = (entrada, opcoes) => globalThis.fetch(entrada, opcoes),
+  lerToken = () => sessao.token(),
+  aoNaoAutenticado = sairParaOLogin,
 } = {}) {
   return async function request(path, { method = 'GET', body } = {}) {
     const options = {
       method,
       headers: { Accept: 'application/json' },
     };
+    const token = lerToken();
+
+    if (token) {
+      options.headers.Authorization = `Bearer ${token}`;
+    }
 
     if (body !== undefined) {
       options.headers['Content-Type'] = 'application/json';
@@ -65,6 +82,10 @@ function criarRequisicao({
 
     if (!response.ok) {
       const erro = payload?.error;
+
+      if (response.status === 401 && path !== '/login') {
+        aoNaoAutenticado();
+      }
 
       throw new ApiError(
         erro?.message ?? `Erro inesperado (HTTP ${response.status}).`,
@@ -167,10 +188,22 @@ export function criarPainelApi(opcoes = {}) {
   };
 }
 
+/** Cliente de /login e /logout. */
+export function criarAutenticacaoApi(opcoes = {}) {
+  const request = criarRequisicao(opcoes);
+
+  return {
+    entrar: async (email, senha) => (await request('/login', { method: 'POST', body: { email, senha } })).data,
+
+    sair: async () => request('/logout', { method: 'POST' }),
+  };
+}
+
 /** Instâncias usadas pela aplicação, com a configuração padrão. */
 export const pacientesApi = criarPacientesApi();
 export const medicosApi = criarMedicosApi();
 export const especialidadesApi = criarEspecialidadesApi();
 export const consultasApi = criarConsultasApi();
 export const painelApi = criarPainelApi();
+export const autenticacaoApi = criarAutenticacaoApi();
 

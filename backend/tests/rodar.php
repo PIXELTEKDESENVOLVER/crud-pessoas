@@ -23,9 +23,26 @@ require __DIR__ . '/casos/protocolo.php';
 require __DIR__ . '/casos/medicos.php';
 require __DIR__ . '/casos/consultas.php';
 require __DIR__ . '/casos/painel.php';
+require __DIR__ . '/casos/login.php';
 
 define('URL', rtrim(getenv('APP_URL') ?: 'http://localhost:8081', '/'));
 define('ORIGEM', getenv('ORIGEM_PERMITIDA') ?: 'http://localhost:8080');
+// O usuário que o rodarIsolado.php cria no banco temporário (ou o da recepção, contra a API de demonstração).
+define('EMAIL_DA_SUITE', getenv('APP_EMAIL') ?: 'recepcao@clinica.local');
+define('SENHA_DA_SUITE', getenv('APP_SENHA') ?: 'recepcao123');
+
+// 5.5: os testes HTTP fazem login antes. Sem login não há suíte.
+$login = requisitar(URL . '/login', 'POST', json_encode(['email' => EMAIL_DA_SUITE, 'senha' => SENHA_DA_SUITE]), [
+    'Content-Type' => 'application/json',
+]);
+$tokenDaSuite = json_decode($login['corpo'], true)['data']['token'] ?? null;
+
+if (!is_string($tokenDaSuite)) {
+    fwrite(STDERR, "[suíte] não consegui entrar como " . EMAIL_DA_SUITE . " (HTTP {$login['status']}): {$login['corpo']}\n");
+    exit(1);
+}
+
+define('TOKEN', $tokenDaSuite);
 
 $testes = [
     'health' => 'testeHealth',
@@ -56,6 +73,7 @@ $testes = [
     'consulta inválida' => 'testeConsultaInvalida',
     'exclusões com consultas' => 'testeExclusoesComConsultas',
     'painel' => 'testePainelHttp',
+    'login' => 'testeLoginHttp',
 ];
 
 $inicio = hrtime(true);

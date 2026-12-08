@@ -21,6 +21,7 @@ require_once __DIR__ . '/contratoMedico.php';
 require_once __DIR__ . '/consultaEmMemoria.php';
 require_once __DIR__ . '/contratoConsulta.php';
 require_once __DIR__ . '/contratoPainel.php';
+require_once __DIR__ . '/contratoAutenticacao.php';
 
 foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {
     require_once $arquivo;
@@ -50,6 +51,7 @@ $testes = [
     'esquema' => 'testeEsquema',
     'semeador' => 'testeSemeador',
     'semeador de consultas' => 'testeSemeadorDeConsultas',
+    'semeador de usuários' => 'testeSemeadorDeUsuarios',
     'cpf' => 'testeCpf',
     'validação' => 'testeValidacao',
     'validação de médico' => 'testeValidacaoMedico',
@@ -68,6 +70,8 @@ $testes = [
     'erros de médico' => 'testeErrosDeMedico',
     'erros de consulta' => 'testeErrosDeConsulta',
     'painel' => 'testePainel',
+    'autenticação' => 'testeAutenticacao',
+    'token no cabeçalho' => 'testeBearer',
     'contrato: SQLite' => static fn (): int
         => contrato(new App\Repository\PdoPacienteRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite', relogioDeTeste()),
     'contrato: memória' => static fn (): int
@@ -97,6 +101,8 @@ $testes = [
             relogioDeTeste(),
         );
     },
+    'contrato de autenticação: SQLite' => static fn (): int
+        => contratoAutenticacao(new App\Repository\PdoAutenticacaoRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite'),
     'contrato do painel: SQLite' => static function (): int {
         $pdo = bancoEmMemoria();
 

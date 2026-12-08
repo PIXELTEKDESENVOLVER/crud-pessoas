@@ -223,3 +223,18 @@ function testeSemeadorDeConsultas(): int
 
     return $casos;
 }
+
+/** O usuário da recepção: criado só quando não há nenhum usuário, com a senha didática do README. */
+function testeSemeadorDeUsuarios(): int
+{
+    $repo = new App\Repository\PdoAutenticacaoRepository(bancoEmMemoria(), relogioDeTeste());
+    $semeador = new App\Database\SemeadorDeUsuarios($repo);
+
+    afirmarIgual(1, $semeador->semear(), 'banco sem usuários: cria um');
+    $usuario = $repo->buscarPorEmail('recepcao@clinica.local');
+    afirmar('o e-mail é recepcao@clinica.local e a senha confere', $usuario !== null && password_verify('recepcao123', $usuario->senhaHash()));
+    afirmarIgual('Recepção', $usuario?->nome(), 'com o nome Recepção');
+    afirmarIgual(0, $semeador->semear(), 'de novo: não duplica');
+
+    return 4;
+}

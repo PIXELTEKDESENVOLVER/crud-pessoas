@@ -153,7 +153,10 @@ function configurarBusca() {
 }
 
 function iniciar() {
-  iniciarPagina();
+  if (!iniciarPagina()) {
+    return;
+  }
+
   ui.aoSubmeter(salvar);
   ui.aoCancelarEdicao(() => {
     ui.limparFormulario();

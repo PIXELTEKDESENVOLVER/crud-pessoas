@@ -72,6 +72,17 @@ final class Request
     }
 
     /**
+     * O token de "Authorization: Bearer <token>" (5.5); null sem cabeçalho,
+     * com outro esquema ou com o token vazio.
+     */
+    public function bearer(): ?string
+    {
+        $valor = $this->header('authorization') ?? '';
+
+        return preg_match('/^Bearer\s+(\S+)\s*$/i', $valor, $partes) === 1 ? $partes[1] : null;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function json(): array
@@ -123,6 +134,11 @@ final class Request
 
             $name = strtolower(str_replace('_', '-', substr($key, 5)));
             $headers[$name] = (string) $value;
+        }
+
+        // O Apache, ao reescrever para index.php, entrega o cabeçalho com prefixo REDIRECT_.
+        if (!isset($headers['authorization']) && isset($server['REDIRECT_HTTP_AUTHORIZATION'])) {
+            $headers['authorization'] = (string) $server['REDIRECT_HTTP_AUTHORIZATION'];
         }
 
         if (isset($server['CONTENT_TYPE'])) {

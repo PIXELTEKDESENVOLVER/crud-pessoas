@@ -185,6 +185,77 @@ body {
   }
 }
 
+/* ---------- Usuário no menu e tela de login (Etapa 6) ---------- */
+
+.menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-usuario {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding: 1rem 0.6rem 0;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.menu-usuario-nome {
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 800px) {
+  .menu {
+    flex-direction: row;
+  }
+
+  .menu-usuario {
+    display: flex;
+    align-items: center;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .menu-usuario-nome {
+    display: none;
+  }
+}
+
+.pagina-login {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 1rem;
+}
+
+.login {
+  width: min(100%, 380px);
+}
+
+.login-cartao {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.login-marca {
+  margin: 0;
+  color: var(--cor-primaria);
+  font-weight: 700;
+}
+
+.login-subtitulo {
+  margin: 0 0 0.75rem;
+  color: var(--cor-texto-suave);
+}
+
+.login .formulario {
+  display: grid;
+  gap: 1rem;
+}
+
 /* ---------- Painel (cards com números) ---------- */
 
 .painel {
