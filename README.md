@@ -10,14 +10,15 @@
 > - **Testes novos**: 2 casos de contrato do repositório (rodados no SQLite e no dublê em memória) e
 >   8 casos do cálculo do painel (`frontend/tests/grupos/resumo.js`).
 > - **Menu lateral e uma página por tela** (Etapa 1b): Painel, Agenda, Pacientes e Médicos;
->   no celular o menu vira barra no topo. A Agenda ainda está "em construção".
+>   no celular o menu vira barra no topo.
 > - **Rodar sem Docker** no Windows: `.\iniciar.ps1` (usa o servidor embutido do PHP).
 > - **Dois bancos, o mesmo código** (Etapa 1a): MySQL 8.4 no Docker e SQLite local e nos testes,
 >   escolhidos por `DB_DRIVER`. O SQL ficou portátil: as datas são geradas no PHP por um relógio
 >   injetável, e a ordenação usa `nome_busca` (sem acento), igual nos dois bancos. O mesmo
 >   contrato do repositório passa no SQLite, no dublê em memória e no MySQL.
 > - **Dados de demonstração** (`bin/seed.php`): o sistema já abre com pacientes fictícios, sem
->   duplicar quando reinicia: 40 pacientes com nascimento, telefone e convênio, e 8 médicos.
+>   duplicar quando reinicia: 40 pacientes com nascimento, telefone e convênio, 8 médicos e cerca
+>   de 280 consultas espalhadas entre 30 dias atrás e 14 dias à frente, sempre com algumas hoje.
 > - **Ficha do paciente** (Etapa 2b): data de nascimento, telefone (com DDD) e convênio
 >   (vazio = Particular). A tabela mostra Idade, Telefone e Convênio; o RG e o nome da mãe
 >   continuam no formulário.
@@ -25,9 +26,14 @@
 >   "José") ou por parte do CPF; na tela, a caixa de busca filtra 300 ms depois da última tecla.
 > - **Médicos** (Etapa 3): cadastro com CRM (número + UF, único por estado) e especialidade de
 >   uma lista fixa; ativar e desativar (inativo não recebe consulta nova, mas fica no histórico).
->   Excluir médico com consultas ou desativar médico com consultas futuras devolve `409`. As
->   consultas chegam na Etapa 4: até lá o serviço conta consultas por uma interface
->   (`ConsultasDoMedico`) que responde 0, e as regras já estão testadas com um dublê.
+>   Excluir médico com consultas ou desativar médico com consultas futuras devolve `409`.
+> - **Consultas e agenda** (Etapa 4): marcar em encaixes de 30 minutos (segunda a sábado, 07:00 a
+>   18:30, nunca no passado), com médico ativo; confirmar a chegada, concluir, registrar falta e
+>   cancelar, com regras de tempo pelo relógio da clínica. O conflito de horário é barrado em
+>   **duas camadas**: o serviço avisa no campo (422) e o banco garante com `UNIQUE` mesmo com duas
+>   requisições ao mesmo tempo (409). A troca de status só grava se ninguém mudou antes (`409
+>   status_alterado`). Na tela de pacientes, o botão **Histórico** mostra as consultas do paciente,
+>   e excluir quem tem consultas devolve `409 paciente_com_consultas`.
 > - **Suíte HTTP isolada** (`tests/rodarIsolado.php`): sobe uma API própria com banco temporário,
 >   em vez de sujar o banco de demonstração.
 >
@@ -140,17 +146,19 @@ docker compose logs -f frontend
 │   │   ├── index.php           # front controller (único arquivo acessível)
 │   │   └── .htaccess           # encaminha tudo para index.php
 │   ├── tests/                  # suítes sem PHPUnit, assertivas próprias
-│   │   ├── unidade.php         # runner: 270 casos, sem rede e sem banco em arquivo
-│   │   ├── unidadeMysql.php    # os contratos de paciente e de médico contra o MySQL (Docker)
+│   │   ├── unidade.php         # runner: 465 casos, sem rede e sem banco em arquivo
+│   │   ├── unidadeMysql.php    # os contratos de paciente, médico e consulta contra o MySQL (Docker)
 │   │   ├── rodarIsolado.php    # sobe uma API com banco temporário e roda a suíte HTTP
-│   │   ├── rodar.php           # suíte HTTP: 75 casos
+│   │   ├── rodar.php           # suíte HTTP: 98 casos
 │   │   ├── contrato.php        # 22 promessas de PacienteRepository, rodadas 3×
 │   │   ├── repositorioEmMemoria.php # dublê que prova o contrato sem SQL
+│   │   ├── contratoConsulta.php     # promessas de ConsultaRepository (SQLite, dublê e MySQL)
+│   │   ├── consultaEmMemoria.php    # dublê de consultas, com os mesmos UNIQUE do banco
 │   │   ├── assertivas.php      # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── http.php            # cliente HTTP mínimo (sem curl)
 │   │   ├── apoioHttp.php       # pedido à API, CPF novo, paciente descartável
 │   │   ├── grupos/             # relógio, nome de busca, configuração, esquema, semeador, cpf, validação, ...
-│   │   └── casos/              # HTTP: crud e protocolo (CORS, 405, JSON)
+│   │   └── casos/              # HTTP: crud, protocolo (CORS, 405, JSON), médicos e consultas
 │   └── src/
 │       ├── autoload.php        # autoload PSR-4 sem Composer
 │       ├── Bootstrap.php       # composition root (monta as dependências)
@@ -167,15 +175,15 @@ docker compose logs -f frontend
 │   ├── Dockerfile              # httpd:2.4-alpine
 │   ├── package.json            # só metadados + script de teste (sem dependências)
 │   ├── tests/                  # suíte do navegador, sem npm install
-│   │   ├── rodar.js            # runner: 146 casos (cpf, validação, api, formulário, resumo, navegação, menu, formatos, última resposta, validação de médico)
+│   │   ├── rodar.js            # runner: 183 casos (cpf, validação, api, formulário, resumo, navegação, menu, formatos, última resposta, validação de médico, horários, validação de consulta)
 │   │   ├── assertivas.js       # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── apoio/domFalso.js   # documento falso mínimo para testar o menu sem navegador
 │   │   └── grupos/             # um arquivo por grupo
 │   └── public/
 │       ├── index.html          # Painel (cards de resumo)
 │       ├── pacientes.html      # cadastro de pacientes
-│       ├── agenda.html         # em construção
-│       ├── medicos.html        # em construção
+│       ├── agenda.html         # agenda do dia e nova consulta
+│       ├── medicos.html        # cadastro de médicos
 │       ├── css/style.css
 │       └── js/
 │           ├── config.js       # endereço da API
@@ -183,13 +191,17 @@ docker compose logs -f frontend
 │           ├── api.js          # cliente HTTP (fetch injetável)
 │           ├── cpf.js          # máscara e validação de CPF
 │           ├── validador.js    # validação dos campos no navegador
+│           ├── validadorConsulta.js # validação da consulta nova
+│           ├── horarios.js     # grade de 30 min e botões permitidos por status (puro)
 │           ├── ui.js           # fachada da apresentação
 │           ├── ui/
 │           │   ├── formulario.js  # campos, erros e eventos
 │           │   ├── tabela.js      # listagem, carregamento e ações
 │           │   ├── mensagens.js   # feedback ao usuário
 │           │   ├── painel.js      # cards de resumo
-│           │   └── menu.js        # menu lateral (createElement, sem innerHTML)
+│           │   ├── menu.js        # menu lateral (createElement, sem innerHTML)
+│           │   ├── agenda.js      # lista do dia, etiquetas de status e formulário da agenda
+│           │   └── historico.js   # histórico de consultas do paciente
 │           └── paginas/        # um script por página: comum, painel, pacientes, agenda, medicos
 └── scripts/smoke-test.sh       # teste de fumaça do CRUD com curl
 ```
@@ -228,6 +240,28 @@ inteiro, então as rotas ficam na raiz.
 | `PUT`    | `/medicos/{id}`   | Atualiza médico (inclui `ativo`) | `200` |
 | `DELETE` | `/medicos/{id}`   | Remove médico          | `204`   |
 | `GET`    | `/especialidades` | Lista fixa de especialidades | `200` |
+| `GET`    | `/consultas`      | Lista consultas (`?data=AAAA-MM-DD`, `?medico_id=`, `?paciente_id=`, `?status=`) | `200` |
+| `GET`    | `/consultas/{id}` | Busca uma consulta     | `200`   |
+| `POST`   | `/consultas`      | Marca consulta (nasce `agendada`) | `201` |
+| `PATCH`  | `/consultas/{id}/status` | Muda o status: `{"status":"confirmada"}` | `200` |
+
+Consulta não tem `PUT` nem `DELETE`: para trocar o horário, cancela e marca de novo (o
+histórico fica). A consulta vem com os nomes junto, para a tela não fazer uma requisição por
+linha:
+
+```json
+{
+  "data": {
+    "id": 12,
+    "data_hora": "2026-12-08 14:30:00",
+    "status": "agendada",
+    "observacao": "",
+    "paciente": { "id": 3, "nome": "Carla Souza" },
+    "medico": { "id": 2, "nome": "Renata Albuquerque", "especialidade": "Clínica Geral" },
+    "criado_em": "2026-12-08T13:00:00Z"
+  }
+}
+```
 
 ### Corpo de entrada (POST/PUT)
 
@@ -285,14 +319,17 @@ procurados literalmente. O `POST` devolve também o cabeçalho `Location: /pacie
 Os códigos são `validation_error`, `not_found`, `route_not_found`, `method_not_allowed`,
 `invalid_json`, `unsupported_media_type`, `cpf_conflict` e `internal_error` — os mesmos do livro.
 A Etapa 3 acrescentou `crm_conflict`, `medico_com_consultas` e `medico_com_consultas_pendentes`
-(este com `details.pendentes`, a quantidade de consultas que impede a desativação).
+(este com `details.pendentes`, a quantidade de consultas que impede a desativação). A Etapa 4
+acrescentou `paciente_com_consultas`, `horario_conflito` (o `UNIQUE` do banco pegou duas
+consultas no mesmo horário; vem com `fields.data_hora`) e `status_alterado` (outra pessoa mudou
+o status antes).
 
 | Status | Quando acontece                                       |
 | ------ | ----------------------------------------------------- |
 | `400`  | JSON malformado                                       |
 | `404`  | Rota ou paciente inexistente                            |
 | `405`  | Método não permitido na rota (responde `Allow`)       |
-| `409`  | CPF ou CRM recusado pelo `UNIQUE` (corrida); excluir ou desativar médico com consultas |
+| `409`  | CPF, CRM ou horário recusado pelo `UNIQUE` (corrida); excluir paciente ou médico com consultas; desativar médico com consultas futuras; status mudado por outra pessoa |
 | `415`  | Corpo enviado sem `Content-Type: application/json`    |
 | `422`  | Validação de campos (inclusive CPF duplicado)         |
 | `500`  | Erro inesperado (detalhes apenas no log do container) |
@@ -313,6 +350,16 @@ curl -X PUT http://localhost:8081/pacientes/1 \
   -d '{"nome":"Maria Santos","cpf":"529.982.247-25","rg":"12.345.678-9","nome_genitora":"Ana da Silva","data_nascimento":"1990-05-14","telefone":"11987654321","convenio":"Unimed"}'
 
 curl -X DELETE http://localhost:8081/pacientes/1
+
+curl 'http://localhost:8081/consultas?data=2026-12-08&medico_id=2'
+
+curl -X POST http://localhost:8081/consultas \
+  -H 'Content-Type: application/json' \
+  -d '{"paciente_id":3,"medico_id":2,"data_hora":"2026-12-09 14:30","observacao":"retorno"}'
+
+curl -X PATCH http://localhost:8081/consultas/12/status \
+  -H 'Content-Type: application/json' \
+  -d '{"status":"cancelada"}'
 ```
 
 ---
@@ -339,6 +386,26 @@ Médico:
 | `especialidade` | Obrigatória, uma de: Clínica Geral, Cardiologia, Pediatria, Dermatologia, Ortopedia, Ginecologia, Neurologia, Psiquiatria |
 | `ativo` | Opcional, `true` ou `false` (texto ou número são recusados); ausente = ativo ao criar, mantém ao editar |
 
+Consulta:
+
+| Campo / regra | Regra |
+| --- | --- |
+| `paciente_id`, `medico_id` | Obrigatórios e existentes; o médico precisa estar **ativo** |
+| `data_hora` | `AAAA-MM-DD HH:MM`; minuto 00 ou 30; segunda a sábado; das 07:00 às 18:30 (último início); nunca no passado |
+| `observacao` | Opcional, até 500 caracteres |
+| Conflito | Médico e paciente não podem ter duas consultas não canceladas no mesmo horário |
+
+| Status atual | Pode virar | Regra de tempo (relógio da clínica) |
+| --- | --- | --- |
+| `agendada` | `confirmada` (o paciente chegou) | só no dia da consulta |
+| `agendada` | `cancelada` | a qualquer momento |
+| `agendada` | `faltou` | a partir do horário da consulta |
+| `confirmada` | `realizada` | a partir do horário da consulta |
+| `confirmada` | `cancelada` | a qualquer momento |
+| `realizada`, `cancelada`, `faltou` | nada (são finais) | |
+
+Na agenda, os botões só aparecem quando a troca vale naquele momento; quem decide é a API.
+
 A validação existe **nos dois lados**, de propósito:
 
 - no navegador (`js/validador.js`) para dar retorno rápido ao usuário;
@@ -351,6 +418,7 @@ Nunca confie apenas na validação do frontend: qualquer pessoa pode chamar a AP
 Como o frontend (`:8080`) e a API (`:8081`) são origens diferentes, o navegador bloqueia as chamadas
 `fetch` sem autorização. A classe `Http/Cors.php` responde com:
 
+- `Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS` (o `PATCH` é o da troca de status);
 - `Access-Control-Allow-Origin` apenas para as origens listadas em `CORS_ALLOWED_ORIGINS`
   (padrão: `http://localhost:8080` e `http://127.0.0.1:8080`);
 - `Vary: Origin` em todas as respostas, inclusive quando a origem é negada;
@@ -424,7 +492,38 @@ CREATE TABLE IF NOT EXISTS medicos (
     UNIQUE KEY uk_medicos_crm (crm_numero, crm_uf),
     KEY idx_medicos_nome_busca (nome_busca)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS consultas (
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    paciente_id    INT NOT NULL,
+    medico_id      INT NOT NULL,
+    data_hora      DATETIME NOT NULL,
+    horario_ativo  DATETIME NULL,
+    status         VARCHAR(10) NOT NULL,
+    observacao     VARCHAR(500) NOT NULL DEFAULT '',
+    criado_em      VARCHAR(20) NOT NULL,
+    atualizado_em  VARCHAR(20) NOT NULL,
+    UNIQUE KEY uk_consultas_medico_horario_ativo (medico_id, horario_ativo),
+    UNIQUE KEY uk_consultas_paciente_horario_ativo (paciente_id, horario_ativo),
+    KEY idx_consultas_data_hora (data_hora),
+    CONSTRAINT fk_consultas_paciente FOREIGN KEY (paciente_id) REFERENCES pacientes (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_consultas_medico FOREIGN KEY (medico_id) REFERENCES medicos (id) ON DELETE RESTRICT,
+    CONSTRAINT ck_consultas_status CHECK (status IN ('agendada', 'confirmada', 'realizada', 'cancelada', 'faltou'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 ```
+
+**Por que `horario_ativo`?** O serviço confere o conflito antes de gravar, mas duas
+recepcionistas podem marcar o mesmo horário no mesmo instante: as duas conferem, as duas veem a
+vaga livre. Quem garante é o banco. `horario_ativo` recebe `data_hora` enquanto a consulta está
+ativa e `NULL` quando é cancelada; os dois `UNIQUE` recusam a segunda consulta ativa no mesmo
+horário, e vários `NULL` convivem num `UNIQUE` nos dois bancos (o MySQL não tem índice parcial).
+Assim a vaga de uma consulta cancelada fica livre. O `ErrorHandler` traduz essa recusa em
+`409 horario_conflito`. As chaves estrangeiras `RESTRICT` são a rede de segurança das exclusões:
+o serviço confere antes e devolve o `409` com o código certo.
+
+**Banco de uma etapa anterior:** não precisa de `docker compose down -v`. O `init-db` cria a
+tabela `consultas` que faltar (`CREATE TABLE IF NOT EXISTS`) e o seed só preenche as tabelas que
+estiverem vazias, então um banco da Etapa 3 ganha as consultas sem perder pacientes e médicos.
 
 Nenhuma regra de negócio mudou para trocar de banco: o `PacienteService` depende só da interface
 `PacienteRepository` (DIP).
@@ -436,10 +535,10 @@ Nenhuma regra de negócio mudou para trocar de banco: o `PacienteService` depend
 ### 7.1 Suítes automatizadas (sem PHPUnit)
 
 ```bash
-docker compose --profile testes run --rm unidade           # 270 casos, sem rede e sem banco em arquivo
-docker compose --profile testes run --rm unidade-mysql     # 53 casos: os contratos de paciente e de médico contra o MySQL
-docker compose --profile testes run --rm testes            # 75 casos HTTP, numa API própria com banco temporário
-docker compose --profile testes run --rm frontend-testes   # 146 casos do navegador, sem instalar nada
+docker compose --profile testes run --rm unidade           # 465 casos, sem rede e sem banco em arquivo
+docker compose --profile testes run --rm unidade-mysql     # 89 casos: os contratos de paciente, médico e consulta contra o MySQL
+docker compose --profile testes run --rm testes            # 98 casos HTTP, numa API própria com banco temporário
+docker compose --profile testes run --rm frontend-testes   # 183 casos do navegador, sem instalar nada
 ```
 
 Ou direto na máquina, se houver `php` e `node`:
@@ -459,21 +558,28 @@ embutido do PHP com um SQLite temporário e o relógio fixo (`APP_ENV=teste`), r
 | `cpf` | 11 | máscara, dígitos verificadores, sequências repetidas, entradas inválidas |
 | `validação` | 36 | aceita e normaliza; uma mensagem por campo, com o texto exato |
 | `resultado` | 5 | `ValidationResult` é imutável e preserva o primeiro erro do campo |
-| `rotas` | 14 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller |
+| `rotas` | 21 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller; rotas de consulta e 405 sem PUT/DELETE |
 | `serviço` | 19 | CPF único, 404 antes de validar, atualizar sem trocar o próprio CPF |
 | `erros` | 15 | 422/405/404/400/409/500, `fields`, `Allow`, `UNIQUE` de CPF e 23000 que não é CPF |
 | `contrato` | 35 × 3 | as **mesmas** promessas passam no `PdoPacienteRepository` (SQLite e MySQL) e no dublê em memória, incluindo data do relógio, ordenação sem acento, mensagem de CPF duplicado e busca por nome/CPF |
 | `relógio` | 4 | relógio fixo, fuso da clínica e carimbo em UTC |
 | `nome de busca` | 4 | minúsculas, sem acento, espaços simples |
 | `configuração` | 7 | `DB_DRIVER`, `DB_*`, `RELOGIO_FIXO` só em `APP_ENV=teste`, chaves estrangeiras no SQLite |
-| `esquema` | 5 | idempotente, CPF único, recusa banco antigo com instrução; banco da 2b ganha a tabela `medicos` |
-| `semeador` | 13 | seed só em tabela vazia, sem duplicar; 40 pacientes e 8 médicos válidos, um por especialidade |
+| `esquema` | 6 | idempotente, CPF único, recusa banco antigo com instrução; bancos da 2b e da 3 ganham as tabelas novas |
+| `semeador` | 14 | seed só em tabela vazia, sem duplicar; 40 pacientes e 8 médicos válidos, um por especialidade |
 | `validação de médico` | 28 | CRM, UF, especialidade da lista e `ativo` booleano, com as frases exatas |
 | `serviço de médico` | 17 | CRM único por UF, `ativo` mantido no PUT, 409 de exclusão e de desativação (dublê de consultas) |
 | `erros de médico` | 4 | 409 com `details`, `UNIQUE` do CRM vira `crm_conflict` (SQLite e MySQL) |
 | `contrato de médico` | 18 × 2 | o `PdoMedicoRepository` no SQLite e no MySQL: `ativo` booleano, ordem sem acento, `UNIQUE` (número, UF) |
+| `horário`, `status da consulta` | 8 + 22 | `Horario` só aceita `HH:MM` em data real; transições e regras de tempo |
+| `validação de consulta`, `filtro de consultas` | 30 + 7 | grade de 30 min, domingo, 07:00–18:30, passado, observação, filtros da query |
+| `serviço de consulta` | 25 | conflito de médico e de paciente, médico inativo, regras de tempo com dois relógios, `409 status_alterado` |
+| `paciente com consultas`, `médico com consultas reais` | 5 + 3 | os 409 de exclusão e de desativação com consultas de verdade |
+| `erros de consulta` | 3 | `UNIQUE` de `horario_ativo` vira `horario_conflito` (SQLite e MySQL); FK continua genérica |
+| `semeador de consultas` | 14 | determinístico, na grade, status coerente com o tempo, sem conflitos, só médicos ativos |
+| `contrato de consulta` | 36 (34 no dublê) × 3 | o `PdoConsultaRepository` (SQLite e MySQL) e o dublê: filtros, ordem, os dois `UNIQUE`, vaga liberada ao cancelar, contagens, `RESTRICT` |
 
-A suíte HTTP (`rodar.php`) cobre 24 testes (os 6 últimos de médicos e especialidades): health, listagem, busca por nome sem acento, criação (201 + `Location`),
+A suíte HTTP (`rodar.php`) cobre 27 testes (6 de médicos e especialidades e 3 de consultas: marcar, filtrar, conflito, troca de status, 422 e os 409 de exclusão): health, listagem, busca por nome sem acento, criação (201 + `Location`),
 422 por campo, CPF repetido, busca, atualização, exclusão (204 e 404 depois), rota inexistente, a rota antiga `/pessoas` (404),
 405 com `Allow`, JSON quebrado, `Content-Type` que não é JSON (415), `Content-Type` com caixa
 diferente (`Application/JSON` é aceito), id não numérico (404 da rota, sem tocar no banco),
@@ -500,7 +606,9 @@ Com a stack no ar:
 
 O script verifica: health check, frontend, preflight CORS, cadastro, CPF duplicado, CPF inválido,
 listagem, busca, atualização, `404` ao atualizar/excluir id inexistente, `405` com `Allow`,
-exclusão, `404` após exclusão e rota inexistente.
+exclusão, `404` após exclusão e rota inexistente; médicos (criar, `?ativos=1`, excluir); e
+consultas sem gravar nada (`GET` com e sem `?data=`, `POST` inválido com `422`, `PATCH` de id
+inexistente com `404` e o preflight liberando `PATCH`).
 
 ### 7.3 Checklist manual
 
@@ -511,7 +619,15 @@ exclusão, `404` após exclusão e rota inexistente.
 4. excluir → confirmação e remoção da tabela;
 5. recarregar a página → dados continuam lá (persistidos no volume);
 6. clicar duas vezes em "Cadastrar" → botão desabilita e só um `POST` sai na aba Network;
-7. corrigir um dígito no meio do CPF → o cursor fica onde estava, não pula para o fim.
+7. corrigir um dígito no meio do CPF → o cursor fica onde estava, não pula para o fim;
+8. em Agenda, hoje tem consultas com etiquetas coloridas e o texto do status; o filtro de médico
+   restringe a lista, e o select de médicos não tem a médica inativa;
+9. marcar uma consulta → "Consulta marcada."; marcar outra no mesmo médico e horário → erro
+   embaixo do Horário;
+10. confirmar a chegada e cancelar → o status muda e os botões mudam junto; num domingo o
+    Horário mostra "Sem horários neste dia";
+11. em Pacientes, "Histórico" mostra as consultas (a mais recente em cima); excluir um paciente
+    com consultas mostra o aviso de 409.
 
 ---
 

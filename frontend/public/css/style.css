@@ -639,3 +639,16 @@ tbody td:nth-child(6) {
   background: var(--cor-erro-fundo);
   color: var(--cor-erro-texto);
 }
+
+.cabecalho-cartao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.cabecalho-cartao h2 {
+  margin: 0;
+}

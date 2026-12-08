@@ -75,7 +75,7 @@ function criarCelula(texto) {
   return celula;
 }
 
-function criarCelulaAcoes(paciente, { aoEditar, aoRemover }) {
+function criarCelulaAcoes(paciente, { aoEditar, aoRemover, aoHistorico }) {
   const celula = document.createElement('td');
   const grupo = document.createElement('div');
   grupo.className = 'grupo-acoes';
@@ -94,7 +94,14 @@ function criarCelulaAcoes(paciente, { aoEditar, aoRemover }) {
   botaoRemover.setAttribute('aria-label', `Excluir ${paciente.nome}`);
   botaoRemover.addEventListener('click', () => aoRemover(paciente));
 
-  grupo.append(botaoEditar, botaoRemover);
+  const botaoHistorico = document.createElement('button');
+  botaoHistorico.type = 'button';
+  botaoHistorico.className = 'botao-acao';
+  botaoHistorico.textContent = 'Histórico';
+  botaoHistorico.setAttribute('aria-label', `Histórico de ${paciente.nome}`);
+  botaoHistorico.addEventListener('click', () => aoHistorico(paciente));
+
+  grupo.append(botaoEditar, botaoHistorico, botaoRemover);
   celula.append(grupo);
 
   return celula;

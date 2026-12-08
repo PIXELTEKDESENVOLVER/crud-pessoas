@@ -169,6 +169,29 @@
         </p>
         <p id="contador" class="contador"></p>
       </section>
+
+      <section id="historico" class="cartao" aria-labelledby="titulo-historico" aria-live="polite" hidden>
+        <div class="cabecalho-cartao">
+          <h2 id="titulo-historico">Histórico</h2>
+          <button type="button" id="fechar-historico" class="botao-secundario">Fechar</button>
+        </div>
+
+        <div class="tabela-rolagem">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Data e hora</th>
+                <th scope="col">Médico</th>
+                <th scope="col">Especialidade</th>
+                <th scope="col">Situação</th>
+              </tr>
+            </thead>
+            <tbody id="corpo-historico"></tbody>
+          </table>
+        </div>
+
+        <p id="historico-vazio" class="estado-vazio" hidden>Nenhuma consulta registrada para este paciente.</p>
+      </section>
     </main>
 
     <footer class="rodape">

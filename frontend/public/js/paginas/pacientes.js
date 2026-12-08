@@ -1,4 +1,5 @@
-import { ApiError, pacientesApi } from '../api.js';
+import { ApiError, consultasApi, pacientesApi } from '../api.js';
+import { fecharHistorico, renderizarHistorico } from '../ui/historico.js';
 import { validarPaciente } from '../validador.js';
 import * as ui from '../ui.js';
 import { OBSOLETA, apenasAUltima } from '../ultimaResposta.js';
@@ -19,6 +20,11 @@ const ESPERA_DA_BUSCA_MS = 300;
 
 /** Busca, salvar e excluir recarregam a lista; só a resposta do último pedido desenha a tabela. */
 const listarPacientes = apenasAUltima((busca) => pacientesApi.listar(busca));
+
+/** Abrir o histórico de outro paciente antes do primeiro chegar: vale o último. */
+const listarHistorico = apenasAUltima((pacienteId) => consultasApi.listar({ paciente_id: pacienteId }));
+
+const acoesDaTabela = { aoEditar: iniciarEdicao, aoRemover: excluirPaciente, aoHistorico: abrirHistorico };
 
 function tratarErro(erro, mensagemPadrao) {
   if (erro instanceof ApiError) {
@@ -42,9 +48,9 @@ async function carregarPacientes() {
       return;
     }
 
-    ui.renderizarTabela(pacientes, { aoEditar: iniciarEdicao, aoRemover: excluirPaciente }, busca);
+    ui.renderizarTabela(pacientes, acoesDaTabela, busca);
   } catch (erro) {
-    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPaciente }, buscaAtual);
+    ui.renderizarTabela([], acoesDaTabela, buscaAtual);
     tratarErro(erro, 'Não foi possível carregar os cadastros.');
   }
 }
@@ -121,6 +127,18 @@ async function excluirPaciente(paciente) {
   }
 }
 
+async function abrirHistorico(paciente) {
+  try {
+    const consultas = await listarHistorico(paciente.id);
+
+    if (consultas !== OBSOLETA) {
+      renderizarHistorico(paciente.nome, consultas);
+    }
+  } catch (erro) {
+    ui.exibirMensagem(erro instanceof ApiError ? erro.message : 'Não foi possível carregar o histórico.', 'erro');
+  }
+}
+
 /** Busca só 300 ms depois da última tecla, para não disparar uma requisição por letra. */
 function configurarBusca() {
   const campo = document.querySelector('#busca');
@@ -143,6 +161,7 @@ function iniciar() {
   });
   ui.configurarEventosDeFormulario();
   configurarBusca();
+  document.querySelector('#fechar-historico').addEventListener('click', fecharHistorico);
   carregarPacientes();
 }
 
