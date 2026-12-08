@@ -2,13 +2,16 @@
 
 > **Melhorias feitas neste trabalho** (sobre o projeto original do livro):
 >
-> - **Painel com cards** no topo: total de pacientes, cadastros de hoje e último cadastro.
+> - **Painel** (Etapa 5): quatro cards (consultas hoje, aguardando, faltas no mês e pacientes), a
+>   agenda de hoje com ações rápidas (confirmar chegada e concluir) e um gráfico de barras por
+>   especialidade feito só com `div` e CSS. Os números vêm de `GET /painel`, calculados no
+>   servidor pelo relógio da clínica.
 > - **Tema escuro moderno** (`frontend/public/css/style.css`), com todas as cores em variáveis CSS.
 > - **Data de cadastro** exposta pela API (`criado_em`, ISO 8601 em UTC) e mostrada na tabela.
 >   A data passa por todas as camadas (`Paciente` → `PdoPacienteRepository` → `PacientePresenter`) e não
 >   muda na edição.
 > - **Testes novos**: 2 casos de contrato do repositório (rodados no SQLite e no dublê em memória) e
->   8 casos do cálculo do painel (`frontend/tests/grupos/resumo.js`).
+>   os casos do painel (cálculo no serviço, contrato das contagens e gráfico no front).
 > - **Menu lateral e uma página por tela** (Etapa 1b): Painel, Agenda, Pacientes e Médicos;
 >   no celular o menu vira barra no topo.
 > - **Rodar sem Docker** no Windows: `.\iniciar.ps1` (usa o servidor embutido do PHP).
@@ -146,19 +149,20 @@ docker compose logs -f frontend
 │   │   ├── index.php           # front controller (único arquivo acessível)
 │   │   └── .htaccess           # encaminha tudo para index.php
 │   ├── tests/                  # suítes sem PHPUnit, assertivas próprias
-│   │   ├── unidade.php         # runner: 465 casos, sem rede e sem banco em arquivo
-│   │   ├── unidadeMysql.php    # os contratos de paciente, médico e consulta contra o MySQL (Docker)
+│   │   ├── unidade.php         # runner: 485 casos, sem rede e sem banco em arquivo
+│   │   ├── unidadeMysql.php    # os contratos de paciente, médico, consulta e painel contra o MySQL (Docker)
 │   │   ├── rodarIsolado.php    # sobe uma API com banco temporário e roda a suíte HTTP
-│   │   ├── rodar.php           # suíte HTTP: 98 casos
+│   │   ├── rodar.php           # suíte HTTP: 105 casos
 │   │   ├── contrato.php        # 22 promessas de PacienteRepository, rodadas 3×
 │   │   ├── repositorioEmMemoria.php # dublê que prova o contrato sem SQL
 │   │   ├── contratoConsulta.php     # promessas de ConsultaRepository (SQLite, dublê e MySQL)
 │   │   ├── consultaEmMemoria.php    # dublê de consultas, com os mesmos UNIQUE do banco
+│   │   ├── contratoPainel.php       # contagens do painel (SQLite e MySQL)
 │   │   ├── assertivas.php      # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── http.php            # cliente HTTP mínimo (sem curl)
 │   │   ├── apoioHttp.php       # pedido à API, CPF novo, paciente descartável
 │   │   ├── grupos/             # relógio, nome de busca, configuração, esquema, semeador, cpf, validação, ...
-│   │   └── casos/              # HTTP: crud, protocolo (CORS, 405, JSON), médicos e consultas
+│   │   └── casos/              # HTTP: crud, protocolo (CORS, 405, JSON), médicos, consultas e painel
 │   └── src/
 │       ├── autoload.php        # autoload PSR-4 sem Composer
 │       ├── Bootstrap.php       # composition root (monta as dependências)
@@ -175,12 +179,12 @@ docker compose logs -f frontend
 │   ├── Dockerfile              # httpd:2.4-alpine
 │   ├── package.json            # só metadados + script de teste (sem dependências)
 │   ├── tests/                  # suíte do navegador, sem npm install
-│   │   ├── rodar.js            # runner: 185 casos (cpf, validação, api, formulário, resumo, navegação, menu, formatos, última resposta, validação de médico, horários, validação de consulta)
+│   │   ├── rodar.js            # runner: 194 casos (cpf, validação, api, formulário, navegação, menu, formatos, última resposta, validação de médico, horários, validação de consulta, gráfico)
 │   │   ├── assertivas.js       # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── apoio/domFalso.js   # documento falso mínimo para testar o menu sem navegador
 │   │   └── grupos/             # um arquivo por grupo
 │   └── public/
-│       ├── index.html          # Painel (cards de resumo)
+│       ├── index.html          # Painel (cards, agenda de hoje e gráfico)
 │       ├── pacientes.html      # cadastro de pacientes
 │       ├── agenda.html         # agenda do dia e nova consulta
 │       ├── medicos.html        # cadastro de médicos
@@ -193,12 +197,13 @@ docker compose logs -f frontend
 │           ├── validador.js    # validação dos campos no navegador
 │           ├── validadorConsulta.js # validação da consulta nova
 │           ├── horarios.js     # grade de 30 min e botões permitidos por status (puro)
+│           ├── grafico.js      # largura das barras do painel (puro)
 │           ├── ui.js           # fachada da apresentação
 │           ├── ui/
 │           │   ├── formulario.js  # campos, erros e eventos
 │           │   ├── tabela.js      # listagem, carregamento e ações
 │           │   ├── mensagens.js   # feedback ao usuário
-│           │   ├── painel.js      # cards de resumo
+│           │   ├── painel.js      # cards, agenda de hoje e barras do gráfico
 │           │   ├── menu.js        # menu lateral (createElement, sem innerHTML)
 │           │   ├── agenda.js      # lista do dia, etiquetas de status e formulário da agenda
 │           │   └── historico.js   # histórico de consultas do paciente
@@ -244,6 +249,7 @@ inteiro, então as rotas ficam na raiz.
 | `GET`    | `/consultas/{id}` | Busca uma consulta     | `200`   |
 | `POST`   | `/consultas`      | Marca consulta (nasce `agendada`) | `201` |
 | `PATCH`  | `/consultas/{id}/status` | Muda o status: `{"status":"confirmada"}` | `200` |
+| `GET`    | `/painel`         | Números do dashboard para hoje e para o mês | `200` |
 
 Consulta não tem `PUT` nem `DELETE`: para trocar o horário, cancela e marca de novo (o
 histórico fica). A consulta vem com os nomes junto, para a tela não fazer uma requisição por
@@ -259,6 +265,23 @@ linha:
     "paciente": { "id": 3, "nome": "Carla Souza" },
     "medico": { "id": 2, "nome": "Renata Albuquerque", "especialidade": "Clínica Geral" },
     "criado_em": "2026-12-08T13:00:00Z"
+  }
+}
+```
+
+`GET /painel` devolve tudo o que o dashboard mostra numa resposta só (a agenda de hoje vem no
+mesmo formato de consulta acima):
+
+```json
+{
+  "data": {
+    "consultas_hoje": 21,
+    "aguardando": 12,
+    "realizadas_hoje": 0,
+    "taxa_faltas_mes": 0.2727,
+    "total_pacientes": 40,
+    "agenda_hoje": [ { "id": 176, "data_hora": "2026-12-08 07:30:00", "status": "confirmada", "...": "..." } ],
+    "por_especialidade": [ { "especialidade": "Cardiologia", "total": 17 }, { "especialidade": "Neurologia", "total": 16 } ]
   }
 }
 ```
@@ -360,6 +383,8 @@ curl -X POST http://localhost:8081/consultas \
 curl -X PATCH http://localhost:8081/consultas/12/status \
   -H 'Content-Type: application/json' \
   -d '{"status":"cancelada"}'
+
+curl http://localhost:8081/painel
 ```
 
 ---
@@ -405,6 +430,21 @@ Consulta:
 | `realizada`, `cancelada`, `faltou` | nada (são finais) | |
 
 Na agenda, os botões só aparecem quando a troca vale naquele momento; quem decide é a API.
+
+O que cada número do painel conta, sempre pelo relógio da clínica (America/Sao_Paulo):
+
+| Número | Conta |
+| --- | --- |
+| `consultas_hoje` | consultas de hoje, menos as canceladas |
+| `aguardando` | consultas de hoje `confirmada` (o paciente chegou e espera) |
+| `realizadas_hoje` | consultas de hoje `realizada` |
+| `taxa_faltas_mes` | `faltou ÷ (realizada + faltou)` no mês do calendário, em fração com 4 casas; `null` sem nenhuma das duas (a tela mostra `—`) |
+| `total_pacientes` | pacientes cadastrados |
+| `agenda_hoje` | todas as consultas de hoje, por hora, canceladas inclusive (como na agenda) |
+| `por_especialidade` | consultas do mês do calendário inteiro (inclusive as futuras), sem as canceladas, maior primeiro e empate por nome |
+
+No painel, as ações rápidas são só **Confirmar chegada** e **Concluir**; cancelar e registrar
+falta ficam na agenda.
 
 A validação existe **nos dois lados**, de propósito:
 
@@ -535,10 +575,10 @@ Nenhuma regra de negócio mudou para trocar de banco: o `PacienteService` depend
 ### 7.1 Suítes automatizadas (sem PHPUnit)
 
 ```bash
-docker compose --profile testes run --rm unidade           # 465 casos, sem rede e sem banco em arquivo
-docker compose --profile testes run --rm unidade-mysql     # 89 casos: os contratos de paciente, médico e consulta contra o MySQL
-docker compose --profile testes run --rm testes            # 98 casos HTTP, numa API própria com banco temporário
-docker compose --profile testes run --rm frontend-testes   # 185 casos do navegador, sem instalar nada
+docker compose --profile testes run --rm unidade           # 485 casos, sem rede e sem banco em arquivo
+docker compose --profile testes run --rm unidade-mysql     # 97 casos: os contratos de paciente, médico, consulta e painel contra o MySQL
+docker compose --profile testes run --rm testes            # 105 casos HTTP, numa API própria com banco temporário
+docker compose --profile testes run --rm frontend-testes   # 194 casos do navegador, sem instalar nada
 ```
 
 Ou direto na máquina, se houver `php` e `node`:
@@ -558,7 +598,7 @@ embutido do PHP com um SQLite temporário e o relógio fixo (`APP_ENV=teste`), r
 | `cpf` | 11 | máscara, dígitos verificadores, sequências repetidas, entradas inválidas |
 | `validação` | 36 | aceita e normaliza; uma mensagem por campo, com o texto exato |
 | `resultado` | 5 | `ValidationResult` é imutável e preserva o primeiro erro do campo |
-| `rotas` | 21 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller; rotas de consulta e 405 sem PUT/DELETE |
+| `rotas` | 24 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller; rotas de consulta e 405 sem PUT/DELETE; `GET /painel` |
 | `serviço` | 19 | CPF único, 404 antes de validar, atualizar sem trocar o próprio CPF |
 | `erros` | 15 | 422/405/404/400/409/500, `fields`, `Allow`, `UNIQUE` de CPF e 23000 que não é CPF |
 | `contrato` | 35 × 3 | as **mesmas** promessas passam no `PdoPacienteRepository` (SQLite e MySQL) e no dublê em memória, incluindo data do relógio, ordenação sem acento, mensagem de CPF duplicado e busca por nome/CPF |
@@ -577,9 +617,11 @@ embutido do PHP com um SQLite temporário e o relógio fixo (`APP_ENV=teste`), r
 | `paciente com consultas`, `médico com consultas reais` | 5 + 3 | os 409 de exclusão e de desativação com consultas de verdade |
 | `erros de consulta` | 3 | `UNIQUE` de `horario_ativo` vira `horario_conflito` (SQLite e MySQL); FK continua genérica |
 | `semeador de consultas` | 14 | determinístico, na grade, status coerente com o tempo, sem conflitos, só médicos ativos |
+| `painel` | 9 | "hoje" e "o mês" pelo relógio (inclusive na virada do ano), total sem canceladas, taxa de faltas com 4 casas e `null` sem base, agenda de hoje por hora |
+| `contrato do painel` | 8 × 2 | as contagens do `PdoPainelRepository` no SQLite e no MySQL: bordas do dia e do mês, canceladas fora do gráfico, empate por nome, sempre `int` |
 | `contrato de consulta` | 36 (34 no dublê) × 3 | o `PdoConsultaRepository` (SQLite e MySQL) e o dublê: filtros, ordem, os dois `UNIQUE`, vaga liberada ao cancelar, contagens, `RESTRICT` |
 
-A suíte HTTP (`rodar.php`) cobre 27 testes (6 de médicos e especialidades e 3 de consultas: marcar, filtrar, conflito, troca de status, 422 e os 409 de exclusão): health, listagem, busca por nome sem acento, criação (201 + `Location`),
+A suíte HTTP (`rodar.php`) cobre 28 testes (6 de médicos e especialidades, 3 de consultas: marcar, filtrar, conflito, troca de status, 422 e os 409 de exclusão, e 1 do painel, que compara os números antes e depois de marcar e mudar consultas): health, listagem, busca por nome sem acento, criação (201 + `Location`),
 422 por campo, CPF repetido, busca, atualização, exclusão (204 e 404 depois), rota inexistente, a rota antiga `/pessoas` (404),
 405 com `Allow`, JSON quebrado, `Content-Type` que não é JSON (415), `Content-Type` com caixa
 diferente (`Application/JSON` é aceito), id não numérico (404 da rota, sem tocar no banco),
@@ -608,7 +650,7 @@ O script verifica: health check, frontend, preflight CORS, cadastro, CPF duplica
 listagem, busca, atualização, `404` ao atualizar/excluir id inexistente, `405` com `Allow`,
 exclusão, `404` após exclusão e rota inexistente; médicos (criar, `?ativos=1`, excluir); e
 consultas sem gravar nada (`GET` com e sem `?data=`, `POST` inválido com `422`, `PATCH` de id
-inexistente com `404` e o preflight liberando `PATCH`).
+inexistente com `404` e o preflight liberando `PATCH`); e o painel (`GET /painel` com as sete chaves).
 
 ### 7.3 Checklist manual
 
@@ -627,7 +669,11 @@ inexistente com `404` e o preflight liberando `PATCH`).
 10. confirmar a chegada e cancelar → o status muda e os botões mudam junto; num domingo o
     Horário mostra "Sem horários neste dia";
 11. em Pacientes, "Histórico" mostra as consultas (a mais recente em cima); excluir um paciente
-    com consultas mostra o aviso de 409.
+    com consultas mostra o aviso de 409;
+12. no Painel, os quatro cards têm números; "Confirmar chegada" numa consulta de hoje faz
+    "Aguardando" subir 1 e a mensagem de sucesso aparecer;
+13. o gráfico "Consultas por especialidade neste mês" mostra barras proporcionais com o número em
+    texto ao lado; num celular (375 px) a página não rola para o lado.
 
 ---
 
