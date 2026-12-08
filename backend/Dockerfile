@@ -1,5 +1,8 @@
 FROM php:8.3-apache
 
+# pdo_mysql: o banco da entrega é o MySQL do compose (o pdo_sqlite já vem na imagem).
+RUN docker-php-ext-install pdo_mysql
+
 # mod_rewrite permite que o .htaccess encaminhe todas as rotas para public/index.php.
 RUN a2enmod rewrite \
     && mkdir -p /var/lib/crud-pessoas \
