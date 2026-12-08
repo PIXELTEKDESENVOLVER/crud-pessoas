@@ -40,7 +40,7 @@ export function limparFormulario() {
   elemento('#form-pessoa').reset();
   elemento('#pessoa-id').value = '';
   limparErros();
-  elemento('#titulo-formulario').textContent = 'Nova pessoa';
+  elemento('#titulo-formulario').textContent = 'Novo paciente';
   elemento('#botao-salvar').textContent = 'Cadastrar';
   elemento('#botao-cancelar').hidden = true;
 }
@@ -55,7 +55,7 @@ export function iniciarEdicao(pessoa) {
   entradas.nome_genitora.value = pessoa.nome_genitora;
   limparErros();
 
-  elemento('#titulo-formulario').textContent = `Editar pessoa #${pessoa.id}`;
+  elemento('#titulo-formulario').textContent = `Editar paciente #${pessoa.id}`;
   elemento('#botao-salvar').textContent = 'Salvar alterações';
   elemento('#botao-cancelar').hidden = false;
 

@@ -1,5 +1,5 @@
 /**
- * Fachada da apresentação: ponto de import único usado por app.js,
+ * Fachada da apresentação: ponto de import único usado por paginas/*.js,
  * delegando cada responsabilidade ao seu próprio módulo.
  *
  * - ui/formulario.js → campos, erros de validação e eventos
