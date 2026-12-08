@@ -37,6 +37,7 @@ function bancoEmMemoria(): PDO
 }
 
 $testes = [
+    'relógio' => 'testeRelogio',
     'cpf' => 'testeCpf',
     'validação' => 'testeValidacao',
     'resultado' => 'testeResultado',
