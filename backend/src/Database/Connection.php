@@ -47,7 +47,14 @@ final class Connection
             $config->nome,
         );
 
-        $pdo = new PDO($dsn, $config->usuario, $config->senha, self::OPCOES);
+        // FOUND_ROWS: rowCount() de um UPDATE conta linhas encontradas, não só
+        // as alteradas, como no SQLite; senão salvar sem mudanças viraria 404.
+        $pdo = new PDO(
+            $dsn,
+            $config->usuario,
+            $config->senha,
+            self::OPCOES + [PDO::MYSQL_ATTR_FOUND_ROWS => true],
+        );
 
         // Modo estrito: valor inválido vira erro em vez de ser "ajeitado" em silêncio.
         $pdo->exec(

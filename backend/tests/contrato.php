@@ -92,6 +92,10 @@ function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relo
         "[$onde] atualizar não muda a data de cadastro",
     );
     $casos++;
+    // Mesmos dados no mesmo instante: nada muda na linha, mas ela existe.
+    // O MySQL conta só linhas alteradas por padrão e devolveria 0 aqui.
+    afirmarIgual(true, $repositorio->atualizar($alterada), "[$onde] atualizar com dados idênticos devolve true");
+    $casos++;
 
     afirmarIgual(false, $repositorio->atualizar(
         new Pessoa(99, 'Fantasma', new Cpf('39053344705'), 'X-1', 'Y'),
