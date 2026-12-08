@@ -57,5 +57,22 @@ function testeEsquema(): int
     );
     $casos++;
 
+    // Etapa 3: banco da 2b (pacientes completos, sem medicos) ganha a tabela nova sem perder ninguém.
+    $da2b = Connection::create(ConfiguracaoBanco::sqlite(':memory:'));
+    Esquema::aplicar($da2b, 'sqlite');
+    $da2b->prepare(
+        'INSERT INTO pacientes (nome, nome_busca, cpf, rg, nome_genitora, data_nascimento, telefone, criado_em, atualizado_em)
+         VALUES (:nome, :nome, :cpf, :rg, :mae, :nascimento, :telefone, :data, :data)',
+    )->execute($linha);
+    $da2b->exec('DROP TABLE IF EXISTS medicos');
+    Esquema::aplicar($da2b, 'sqlite');
+    $temMedicos = $da2b->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'medicos'")->fetchColumn();
+    afirmarIgual(
+        [1, 1],
+        [(int) $da2b->query('SELECT COUNT(*) FROM pacientes')->fetchColumn(), (int) $temMedicos],
+        'banco da 2b ganha a tabela medicos e mantém os pacientes',
+    );
+    $casos++;
+
     return $casos;
 }

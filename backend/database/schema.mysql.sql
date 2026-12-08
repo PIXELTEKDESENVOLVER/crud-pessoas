@@ -18,3 +18,18 @@ CREATE TABLE IF NOT EXISTS pacientes (
     UNIQUE KEY uk_pacientes_cpf (cpf),
     KEY idx_pacientes_nome_busca (nome_busca)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Etapa 3: médicos. O CRM é o par (número, UF).
+CREATE TABLE IF NOT EXISTS medicos (
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    nome           VARCHAR(120) NOT NULL,
+    nome_busca     VARCHAR(120) COLLATE utf8mb4_bin NOT NULL,
+    crm_numero     VARCHAR(7) NOT NULL,
+    crm_uf         CHAR(2) NOT NULL,
+    especialidade  VARCHAR(40) NOT NULL,
+    ativo          TINYINT(1) NOT NULL DEFAULT 1,
+    criado_em      VARCHAR(20) NOT NULL,
+    atualizado_em  VARCHAR(20) NOT NULL,
+    UNIQUE KEY uk_medicos_crm (crm_numero, crm_uf),
+    KEY idx_medicos_nome_busca (nome_busca)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
