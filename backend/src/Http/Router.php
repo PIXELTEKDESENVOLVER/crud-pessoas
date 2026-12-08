@@ -10,8 +10,8 @@ use InvalidArgumentException;
 
 /**
  * Roteador minimalista: associa método + caminho a um manipulador.
- * Suporta parâmetros no formato /pessoas/{id} e restrições de tipo
- * como /pessoas/{id:int}; um valor fora do padrão não casa com a rota.
+ * Suporta parâmetros no formato /pacientes/{id} e restrições de tipo
+ * como /pacientes/{id:int}; um valor fora do padrão não casa com a rota.
  */
 final class Router
 {

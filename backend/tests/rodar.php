@@ -12,7 +12,7 @@ declare(strict_types=1);
  * banco temporário e roda esta suíte contra ela. Rodar este arquivo direto
  * (APP_URL) usa o banco da API apontada; evite o banco de demonstração.
  * Os casos ficam em casos/crud.php e casos/protocolo.php; o apoio (pedido,
- * CPF novo, pessoa descartável) em apoioHttp.php.
+ * CPF novo, paciente descartável) em apoioHttp.php.
  */
 
 require __DIR__ . '/assertivas.php';
@@ -34,6 +34,7 @@ $testes = [
     'atualizar' => 'testeAtualizar',
     'remover' => 'testeRemover',
     'rota inexistente' => 'testeRotaInexistente',
+    'rota antiga /pessoas' => 'testeRotaAntigaDePessoas',
     'método não permitido' => 'testeMetodoNaoPermitido',
     'json inválido' => 'testeJsonInvalido',
     'tipo de conteúdo' => 'testeTipoDeConteudo',

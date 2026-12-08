@@ -1,4 +1,4 @@
-import { ApiError, criarPessoasApi } from '../../public/js/api.js';
+import { ApiError, criarPacientesApi } from '../../public/js/api.js';
 import { afirmar, afirmarContem, afirmarIgual, capturar } from '../assertivas.js';
 
 const BASE = 'http://api.teste';
@@ -19,7 +19,7 @@ function resposta(payload, status = 200) {
 }
 
 function apiCom(fetchImpl) {
-  return criarPessoasApi({ baseUrl: BASE, fetchImpl });
+  return criarPacientesApi({ baseUrl: BASE, fetchImpl });
 }
 
 /**
@@ -45,9 +45,9 @@ export async function testeApi() {
     return resposta({ data: { id: 7 } }, 201);
   });
 
-  afirmarIgual({ id: 7 }, await criacao.criar({ nome: 'Maria' }), 'criar devolve a pessoa gravada');
+  afirmarIgual({ id: 7 }, await criacao.criar({ nome: 'Maria' }), 'criar devolve o paciente gravado');
   casos += 1;
-  afirmarIgual(`${BASE}/pessoas`, pedido.url, 'criar chama POST /pessoas');
+  afirmarIgual(`${BASE}/pacientes`, pedido.url, 'criar chama POST /pacientes');
   casos += 1;
   afirmarIgual('POST', pedido.opcoes.method, 'com o verbo POST');
   casos += 1;
@@ -64,7 +64,7 @@ export async function testeApi() {
     error: {
       code: 'validation_error',
       message: 'Existem campos inválidos na requisição.',
-      fields: { cpf: 'Já existe uma pessoa cadastrada com este CPF.' },
+      fields: { cpf: 'Já existe um paciente cadastrado com este CPF.' },
     },
   }, 422));
 
@@ -75,7 +75,7 @@ export async function testeApi() {
   afirmarIgual(422, invalido.status, 'com o status HTTP');
   casos += 1;
   afirmarIgual(
-    { cpf: 'Já existe uma pessoa cadastrada com este CPF.' },
+    { cpf: 'Já existe um paciente cadastrado com este CPF.' },
     invalido.fields,
     'e os erros por campo, prontos para o formulário',
   );

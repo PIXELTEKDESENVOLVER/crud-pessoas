@@ -4,29 +4,29 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
-use App\Domain\Pessoa;
+use App\Domain\Paciente;
 
 /**
  * Contrato de persistência. O serviço depende desta abstração,
  * permitindo trocar SQLite por MySQL sem alterar as regras de negócio.
  */
-interface PessoaRepository
+interface PacienteRepository
 {
     /**
-     * @return Pessoa[]
+     * @return Paciente[]
      */
     public function todos(): array;
 
-    public function buscar(int $id): ?Pessoa;
+    public function buscar(int $id): ?Paciente;
 
-    public function buscarPorCpf(string $cpf): ?Pessoa;
+    public function buscarPorCpf(string $cpf): ?Paciente;
 
-    public function criar(Pessoa $pessoa): Pessoa;
+    public function criar(Paciente $paciente): Paciente;
 
     /**
      * @return bool true quando o registro existia e foi alterado
      */
-    public function atualizar(Pessoa $pessoa): bool;
+    public function atualizar(Paciente $paciente): bool;
 
     /**
      * @return bool true quando o registro existia e foi removido

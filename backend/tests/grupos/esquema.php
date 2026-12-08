@@ -21,7 +21,7 @@ function testeEsquema(): int
     $casos++;
 
     $inserir = $pdo->prepare(
-        'INSERT INTO pessoas (nome, nome_busca, cpf, rg, nome_genitora, criado_em, atualizado_em)
+        'INSERT INTO pacientes (nome, nome_busca, cpf, rg, nome_genitora, criado_em, atualizado_em)
          VALUES (:nome, :nome, :cpf, :rg, :mae, :data, :data)',
     );
     $linha = ['nome' => 'Ana', 'cpf' => '11144477735', 'rg' => 'MG-1', 'mae' => 'Bia', 'data' => '2026-12-07T10:00:00Z'];
@@ -37,7 +37,7 @@ function testeEsquema(): int
     $casos++;
 
     $antigo = Connection::create(ConfiguracaoBanco::sqlite(':memory:'));
-    $antigo->exec('CREATE TABLE pessoas (id INTEGER PRIMARY KEY, nome TEXT)');
+    $antigo->exec('CREATE TABLE pacientes (id INTEGER PRIMARY KEY, nome TEXT)');
     $recusa = capturar(static fn () => Esquema::verificar($antigo));
     afirmar(
         'banco antigo sem nome_busca é recusado com instrução de apagar backend/var/',

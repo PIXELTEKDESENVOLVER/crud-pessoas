@@ -18,15 +18,15 @@ export function testeResumo() {
   afirmarIgual({ total: 0, hoje: 0, ultimo: null }, calcularResumo(null, agora), 'valor que não é lista vira vazio');
   casos += 1;
 
-  const pessoas = [
+  const pacientes = [
     { id: 2, nome: 'Bruno', criado_em: hojeCedo },
     { id: 7, nome: 'Carla', criado_em: hojeCedo },
     { id: 1, nome: 'Ana', criado_em: ontem },
     { id: 3, nome: 'Davi', criado_em: null },
   ];
-  const resumo = calcularResumo(pessoas, agora);
+  const resumo = calcularResumo(pacientes, agora);
 
-  afirmarIgual(4, resumo.total, 'total conta todas as pessoas');
+  afirmarIgual(4, resumo.total, 'total conta todos os pacientes');
   casos += 1;
   afirmarIgual(2, resumo.hoje, 'hoje conta só as do dia, ignorando ontem e data nula');
   casos += 1;

@@ -9,7 +9,7 @@ namespace App\Domain;
  * Serviço depende desta abstração, não da implementação concreta (DIP),
  * o que permite substituir as regras em testes.
  */
-interface PessoaValidatorInterface
+interface PacienteValidatorInterface
 {
     /**
      * @param array<string, mixed> $dados

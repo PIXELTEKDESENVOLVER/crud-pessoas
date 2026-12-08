@@ -26,7 +26,7 @@ async function lerJson(response) {
  * `baseUrl` e `fetchImpl` entram por parâmetro para permitir testes
  * sem rede e sem depender de globais (inversão de dependência).
  */
-export function criarPessoasApi({
+export function criarPacientesApi({
   baseUrl = API_BASE_URL,
   fetchImpl = (entrada, opcoes) => globalThis.fetch(entrada, opcoes),
 } = {}) {
@@ -82,18 +82,18 @@ export function criarPessoasApi({
   }
 
   return {
-    listar: async () => (await request('/pessoas')).data,
+    listar: async () => (await request('/pacientes')).data,
 
-    buscar: async (id) => (await request(`/pessoas/${id}`)).data,
+    buscar: async (id) => (await request(`/pacientes/${id}`)).data,
 
-    criar: async (dados) => (await request('/pessoas', { method: 'POST', body: dados })).data,
+    criar: async (dados) => (await request('/pacientes', { method: 'POST', body: dados })).data,
 
-    atualizar: async (id, dados) => (await request(`/pessoas/${id}`, { method: 'PUT', body: dados })).data,
+    atualizar: async (id, dados) => (await request(`/pacientes/${id}`, { method: 'PUT', body: dados })).data,
 
-    remover: async (id) => request(`/pessoas/${id}`, { method: 'DELETE' }),
+    remover: async (id) => request(`/pacientes/${id}`, { method: 'DELETE' }),
   };
 }
 
 /** Instância usada pela aplicação, com a configuração padrão. */
-export const pessoasApi = criarPessoasApi();
+export const pacientesApi = criarPacientesApi();
 

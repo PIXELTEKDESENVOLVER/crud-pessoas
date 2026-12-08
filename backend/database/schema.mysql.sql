@@ -2,7 +2,7 @@
 -- Executado por bin/init-db.php (Esquema::aplicar); é idempotente.
 -- Mesmas colunas e restrições do schema.sqlite.sql; as datas vêm do PHP.
 
-CREATE TABLE IF NOT EXISTS pessoas (
+CREATE TABLE IF NOT EXISTS pacientes (
     id             INT AUTO_INCREMENT PRIMARY KEY,
     nome           VARCHAR(120) NOT NULL,
     -- utf8mb4_bin: ordena pelos bytes, como o SQLite (sem "dobrar" Ł, ß, ø...).
@@ -12,6 +12,6 @@ CREATE TABLE IF NOT EXISTS pessoas (
     nome_genitora  VARCHAR(120) NOT NULL,
     criado_em      VARCHAR(20) NOT NULL,
     atualizado_em  VARCHAR(20) NOT NULL,
-    UNIQUE KEY uk_pessoas_cpf (cpf),
-    KEY idx_pessoas_nome_busca (nome_busca)
+    UNIQUE KEY uk_pacientes_cpf (cpf),
+    KEY idx_pacientes_nome_busca (nome_busca)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

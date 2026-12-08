@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Config\Config;
 use App\Database\Connection;
 use App\Database\Semeador;
-use App\Repository\PdoPessoaRepository;
+use App\Repository\PdoPacienteRepository;
 
 require dirname(__DIR__) . '/src/autoload.php';
 
@@ -20,11 +20,11 @@ if (getenv('SEED') === '0') {
 }
 
 try {
-    $repositorio = new PdoPessoaRepository(Connection::create(Config::banco()), Config::relogio());
+    $repositorio = new PdoPacienteRepository(Connection::create(Config::banco()), Config::relogio());
     $criadas = (new Semeador($repositorio))->semear();
 } catch (Throwable $erro) {
     fwrite(STDERR, '[seed] ' . $erro->getMessage() . PHP_EOL);
     exit(1);
 }
 
-fwrite(STDOUT, "[seed] $criadas pessoa(s) criada(s)" . PHP_EOL);
+fwrite(STDOUT, "[seed] $criadas paciente(s) criado(s)" . PHP_EOL);

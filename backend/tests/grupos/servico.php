@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-use App\Domain\PessoaValidator;
+use App\Domain\PacienteValidator;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
-use App\Repository\PessoaRepository;
-use App\Service\PessoaService;
+use App\Repository\PacienteRepository;
+use App\Service\PacienteService;
 
 /**
  * O serviço testado com o dublê de repositório: regra de negócio sem banco.
- * @return array{0: PessoaRepository, 1: PessoaService}
+ * @return array{0: PacienteRepository, 1: PacienteService}
  */
 function servicoDeTeste(): array
 {
-    $repositorio = new PessoaRepositoryEmMemoria(relogioDeTeste());
+    $repositorio = new PacienteRepositoryEmMemoria(relogioDeTeste());
 
-    return [$repositorio, new PessoaService($repositorio, new PessoaValidator())];
+    return [$repositorio, new PacienteService($repositorio, new PacienteValidator())];
 }
 
 function testeServico(): int
@@ -31,17 +31,17 @@ function testeServico(): int
     afirmarIgual(
         [1, 'Maria da Silva', '11144477735'],
         [$maria->id(), $maria->nome(), $maria->cpf()->digitos()],
-        'criar grava e devolve a pessoa com id e CPF normalizados',
+        'criar grava e devolve o paciente com id e CPF normalizados',
     );
     $casos++;
-    afirmarIgual(1, count($servico->listar()), 'e a pessoa passa a aparecer na lista');
+    afirmarIgual(1, count($servico->listar()), 'e o paciente passa a aparecer na lista');
     $casos++;
 
-    $duplicada = capturar(static fn () => $servico->criar(dadosValidos(['nome' => 'Outra Pessoa'])));
+    $duplicada = capturar(static fn () => $servico->criar(dadosValidos(['nome' => 'Outro Paciente'])));
     afirmar('CPF repetido vira ValidationException', $duplicada instanceof ValidationException);
     $casos++;
     afirmarIgual(
-        ['cpf' => 'Já existe uma pessoa cadastrada com este CPF.'],
+        ['cpf' => 'Já existe um paciente cadastrado com este CPF.'],
         $duplicada instanceof ValidationException ? $duplicada->fields() : [],
         'com a mensagem no campo cpf',
     );
@@ -83,7 +83,7 @@ function testeServico(): int
     );
     $casos++;
 
-    afirmarIgual('Maria da Silva', $servico->buscar(1)->nome(), 'buscar devolve a pessoa pelo id');
+    afirmarIgual('Maria da Silva', $servico->buscar(1)->nome(), 'buscar devolve o paciente pelo id');
     $casos++;
     $ausente = capturar(static fn () => $servico->buscar(99));
     afirmar('buscar id ausente vira NotFoundException', $ausente instanceof NotFoundException);
@@ -97,7 +97,7 @@ function testeServico(): int
     $casos++;
 
     $alterada = $servico->atualizar(1, dadosValidos(['nome' => 'Maria Santos']));
-    afirmarIgual('Maria Santos', $alterada->nome(), 'atualizar devolve a pessoa com o nome novo');
+    afirmarIgual('Maria Santos', $alterada->nome(), 'atualizar devolve o paciente com o nome novo');
     $casos++;
     afirmarIgual(
         'Maria Santos',
@@ -112,14 +112,14 @@ function testeServico(): int
         dadosValidos(['nome' => 'Ana Clara', 'cpf' => '111.444.777-35']),
     ));
     afirmar(
-        'atualizar com o CPF de outra pessoa é recusado no campo cpf',
+        'atualizar com o CPF de outro paciente é recusado no campo cpf',
         $roubo instanceof ValidationException && isset($roubo->fields()['cpf']),
     );
     $casos++;
     afirmarIgual(
         '52998224725',
         $repositorio->buscar((int) $ana->id())?->cpf()->digitos() ?? '',
-        'e o CPF da pessoa continua o original',
+        'e o CPF do paciente continua o original',
     );
     $casos++;
 
@@ -127,7 +127,7 @@ function testeServico(): int
     afirmar('remover id ausente vira NotFoundException', $removerAusente instanceof NotFoundException);
     $casos++;
     $servico->remover(1);
-    afirmarIgual(1, count($servico->listar()), 'remover tira a pessoa da coleção');
+    afirmarIgual(1, count($servico->listar()), 'remover tira o paciente da coleção');
     $casos++;
 
     return $casos;

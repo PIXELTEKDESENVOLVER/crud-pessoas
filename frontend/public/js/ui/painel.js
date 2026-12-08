@@ -16,8 +16,8 @@ export function exibirPainelCarregando() {
   texto('#painel-ultimo-data', '');
 }
 
-export function renderizarPainel(pessoas) {
-  const resumo = calcularResumo(pessoas);
+export function renderizarPainel(pacientes) {
+  const resumo = calcularResumo(pacientes);
 
   texto('#painel-total', String(resumo.total));
   texto('#painel-hoje', String(resumo.hoje));

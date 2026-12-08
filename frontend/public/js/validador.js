@@ -69,7 +69,7 @@ function validarRg(valor) {
  * Valida o formulário no navegador.
  * Devolve um objeto { campo: mensagem } — o mesmo formato usado pela API.
  */
-export function validarPessoa(dados) {
+export function validarPaciente(dados) {
   const erros = {};
   const validacoes = {
     nome: validarNome(normalizar(dados.nome), 'nome'),

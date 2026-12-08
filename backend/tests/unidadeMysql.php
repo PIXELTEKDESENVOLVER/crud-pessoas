@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * O contrato de PessoaRepository contra o MySQL de verdade.
+ * O contrato de PacienteRepository contra o MySQL de verdade.
  *
  *   docker compose --profile testes run --rm unidade-mysql
  *
@@ -14,7 +14,7 @@ declare(strict_types=1);
 use App\Database\ConfiguracaoBanco;
 use App\Database\Connection;
 use App\Database\Esquema;
-use App\Repository\PdoPessoaRepository;
+use App\Repository\PdoPacienteRepository;
 use App\Tempo\RelogioDoSistema;
 use App\Tempo\RelogioFixo;
 
@@ -40,11 +40,11 @@ try {
     $servidor->exec('CREATE DATABASE IF NOT EXISTS ' . BANCO_DE_TESTE . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
 
     $pdo = Connection::create(ConfiguracaoBanco::mysql($host, $porta, BANCO_DE_TESTE, $usuario, $senha));
-    $pdo->exec('DROP TABLE IF EXISTS pessoas');
+    $pdo->exec('DROP TABLE IF EXISTS pacientes');
     Esquema::aplicar($pdo, 'mysql');
 
     $relogio = new RelogioFixo(new DateTimeImmutable('2026-12-07 10:00:00', new DateTimeZone(RelogioDoSistema::FUSO)));
-    $casos = contrato(new PdoPessoaRepository($pdo, $relogio), 'mysql', $relogio);
+    $casos = contrato(new PdoPacienteRepository($pdo, $relogio), 'mysql', $relogio);
     echo "ok    contrato: mysql ($casos casos)\n";
 } catch (Throwable $erro) {
     $falhas++;

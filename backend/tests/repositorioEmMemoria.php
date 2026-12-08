@@ -5,13 +5,13 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/src/autoload.php';
 
 use App\Domain\NomeBusca;
-use App\Domain\Pessoa;
-use App\Repository\PessoaRepository;
+use App\Domain\Paciente;
+use App\Repository\PacienteRepository;
 use App\Tempo\Relogio;
 use App\Tempo\RelogioDoSistema;
 
 /**
- * A segunda implementação de PessoaRepository: a mesma coleção, sem SQL.
+ * A segunda implementação de PacienteRepository: a mesma coleção, sem SQL.
  *
  * Vive junto dos testes porque é um dublê, e existe para provar que as seis
  * promessas da interface não dependem do banco (cap. 9, LSP). O que copiamos
@@ -21,10 +21,10 @@ use App\Tempo\RelogioDoSistema;
  * o dublê seria mais permissivo que o original, e um dublê permissivo esconde
  * falha em vez de revelar.
  */
-final class PessoaRepositoryEmMemoria implements PessoaRepository
+final class PacienteRepositoryEmMemoria implements PacienteRepository
 {
-    /** @var array<int, Pessoa> */
-    private array $pessoas = [];
+    /** @var array<int, Paciente> */
+    private array $pacientes = [];
 
     private int $proximoId = 1;
 
@@ -34,69 +34,69 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
 
     public function todos(): array
     {
-        $pessoas = array_values($this->pessoas);
+        $pacientes = array_values($this->pacientes);
 
-        usort($pessoas, static function (Pessoa $a, Pessoa $b): int {
+        usort($pacientes, static function (Paciente $a, Paciente $b): int {
             $porNome = strcmp(NomeBusca::de($a->nome()), NomeBusca::de($b->nome()));
 
             return $porNome !== 0 ? $porNome : (int) $a->id() <=> (int) $b->id();
         });
 
-        return $pessoas;
+        return $pacientes;
     }
 
-    public function buscar(int $id): ?Pessoa
+    public function buscar(int $id): ?Paciente
     {
-        return $this->pessoas[$id] ?? null;
+        return $this->pacientes[$id] ?? null;
     }
 
-    public function buscarPorCpf(string $cpf): ?Pessoa
+    public function buscarPorCpf(string $cpf): ?Paciente
     {
-        foreach ($this->pessoas as $pessoa) {
-            if ($pessoa->cpf()->digitos() === $cpf) {
-                return $pessoa;
+        foreach ($this->pacientes as $paciente) {
+            if ($paciente->cpf()->digitos() === $cpf) {
+                return $paciente;
             }
         }
 
         return null;
     }
 
-    public function criar(Pessoa $pessoa): Pessoa
+    public function criar(Paciente $paciente): Paciente
     {
-        $this->recusarCpfRepetido($pessoa->cpf()->digitos());
+        $this->recusarCpfRepetido($paciente->cpf()->digitos());
 
-        // Como o PdoPessoaRepository: a data de cadastro vem do relógio.
-        $gravada = new Pessoa(
+        // Como o PdoPacienteRepository: a data de cadastro vem do relógio.
+        $gravada = new Paciente(
             $this->proximoId++,
-            $pessoa->nome(),
-            $pessoa->cpf(),
-            $pessoa->rg(),
-            $pessoa->nomeGenitora(),
+            $paciente->nome(),
+            $paciente->cpf(),
+            $paciente->rg(),
+            $paciente->nomeGenitora(),
             RelogioDoSistema::carimboUtc($this->relogio->agora()),
         );
-        $this->pessoas[(int) $gravada->id()] = $gravada;
+        $this->pacientes[(int) $gravada->id()] = $gravada;
 
         return $gravada;
     }
 
-    public function atualizar(Pessoa $pessoa): bool
+    public function atualizar(Paciente $paciente): bool
     {
-        $id = (int) $pessoa->id();
+        $id = (int) $paciente->id();
 
-        if (!isset($this->pessoas[$id])) {
+        if (!isset($this->pacientes[$id])) {
             return false;
         }
 
-        $this->recusarCpfRepetido($pessoa->cpf()->digitos(), $id);
+        $this->recusarCpfRepetido($paciente->cpf()->digitos(), $id);
 
         // O UPDATE do SQLite não toca em criado_em; o dublê também não.
-        $this->pessoas[$id] = new Pessoa(
+        $this->pacientes[$id] = new Paciente(
             $id,
-            $pessoa->nome(),
-            $pessoa->cpf(),
-            $pessoa->rg(),
-            $pessoa->nomeGenitora(),
-            $this->pessoas[$id]->criadoEm(),
+            $paciente->nome(),
+            $paciente->cpf(),
+            $paciente->rg(),
+            $paciente->nomeGenitora(),
+            $this->pacientes[$id]->criadoEm(),
         );
 
         return true;
@@ -104,11 +104,11 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
 
     public function remover(int $id): bool
     {
-        if (!isset($this->pessoas[$id])) {
+        if (!isset($this->pacientes[$id])) {
             return false;
         }
 
-        unset($this->pessoas[$id]);
+        unset($this->pacientes[$id]);
 
         return true;
     }
@@ -122,7 +122,7 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
         $existente = $this->buscarPorCpf($cpf);
 
         if ($existente !== null && (int) $existente->id() !== $ignorarId) {
-            throw new PDOException('UNIQUE constraint failed: pessoas.cpf', 23000);
+            throw new PDOException('UNIQUE constraint failed: pacientes.cpf', 23000);
         }
     }
 }

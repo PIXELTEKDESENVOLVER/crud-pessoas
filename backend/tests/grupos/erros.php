@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Domain\Cpf;
-use App\Domain\Pessoa;
+use App\Domain\Paciente;
 use App\Exception\HttpException;
 use App\Exception\MethodNotAllowedException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
 use App\Http\ErrorHandler;
-use App\Repository\PdoPessoaRepository;
+use App\Repository\PdoPacienteRepository;
 
 /**
  * O tradutor de exceções: status, código, campos e cabeçalho Allow.
@@ -44,9 +44,9 @@ function testeErros(): int
     afirmarIgual('GET, POST', $metodo->headers['Allow'] ?? '', 'com a lista de verbos no cabeçalho Allow');
     $casos++;
 
-    $ausente = $handler->toResponse(new NotFoundException('Pessoa não encontrada.'));
+    $ausente = $handler->toResponse(new NotFoundException('Paciente não encontrado.'));
     afirmarIgual(
-        [404, 'not_found', 'Pessoa não encontrada.'],
+        [404, 'not_found', 'Paciente não encontrado.'],
         [$ausente->status, $ausente->body['error']['code'] ?? '', $ausente->body['error']['message'] ?? ''],
         'recurso ausente responde 404 com a mensagem da exceção',
     );
@@ -61,10 +61,10 @@ function testeErros(): int
     $conflito = null;
 
     try {
-        (new PdoPessoaRepository($pdo = bancoEmMemoria(), relogioDeTeste()))
-            ->criar(new Pessoa(null, 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima'));
-        (new PdoPessoaRepository($pdo, relogioDeTeste()))
-            ->criar(new Pessoa(null, 'Outra Pessoa', new Cpf('11144477735'), 'MG-1', 'Ana'));
+        (new PdoPacienteRepository($pdo = bancoEmMemoria(), relogioDeTeste()))
+            ->criar(new Paciente(null, 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima'));
+        (new PdoPacienteRepository($pdo, relogioDeTeste()))
+            ->criar(new Paciente(null, 'Outro Paciente', new Cpf('11144477735'), 'MG-1', 'Ana'));
         afirmar('o UNIQUE do schema deveria recusar o CPF repetido', false);
     } catch (PDOException $recusado) {
         $conflito = $handler->toResponse($recusado);
@@ -77,13 +77,13 @@ function testeErros(): int
     );
     $casos++;
     afirmarIgual(
-        ['cpf' => 'Já existe uma pessoa cadastrada com este CPF.'],
+        ['cpf' => 'Já existe um paciente cadastrado com este CPF.'],
         $conflito?->body['error']['fields'] ?? [],
         'e aponta o campo cpf, como o 422 faria',
     );
     $casos++;
     afirmarIgual(
-        'Já existe uma pessoa cadastrada com este CPF.',
+        'Já existe um paciente cadastrado com este CPF.',
         $conflito?->body['error']['message'] ?? '',
         'com a mesma frase da pré-checagem',
     );
@@ -95,7 +95,7 @@ function testeErros(): int
     @unlink($arquivoIntegridade);
     $logAnteriorIntegridade = ini_set('error_log', $arquivoIntegridade);
     $outraIntegridade = $handler->toResponse(
-        new PDOException('NOT NULL constraint failed: pessoas.nome', 23000),
+        new PDOException('NOT NULL constraint failed: pacientes.nome', 23000),
     );
     ini_set('error_log', $logAnteriorIntegridade === false ? '' : $logAnteriorIntegridade);
 
