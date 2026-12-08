@@ -13,7 +13,7 @@ function normalizar(valor) {
   return String(valor ?? '').trim().replace(/\s+/g, ' ');
 }
 
-function validarNome(valor, rotulo) {
+export function validarNome(valor, rotulo) {
   if (valor === '') {
     return `O ${rotulo} é obrigatório.`;
   }

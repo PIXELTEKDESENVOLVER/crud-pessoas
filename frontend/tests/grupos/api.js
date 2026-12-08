@@ -1,4 +1,4 @@
-import { ApiError, criarPacientesApi } from '../../public/js/api.js';
+import { ApiError, criarEspecialidadesApi, criarMedicosApi, criarPacientesApi } from '../../public/js/api.js';
 import { afirmar, afirmarContem, afirmarIgual, capturar } from '../assertivas.js';
 
 const BASE = 'http://api.teste';
@@ -48,6 +48,33 @@ export async function testeApi() {
     urls,
     'listar(busca) codifica o termo; sem termo, sem query string',
   );
+  casos += 1;
+
+  // Etapa 3: médicos e especialidades usam o mesmo cliente.
+  const urlsMedicos = [];
+  const registrar = async (url, opcoes) => {
+    urlsMedicos.push(`${opcoes.method} ${url}`);
+
+    return resposta({ data: [] });
+  };
+  const medicos = criarMedicosApi({ baseUrl: BASE, fetchImpl: registrar });
+  await medicos.listar();
+  await medicos.listar(true);
+  await medicos.atualizar(3, { ativo: false });
+  await criarEspecialidadesApi({ baseUrl: BASE, fetchImpl: registrar }).listar();
+  afirmarIgual(
+    [`GET ${BASE}/medicos`, `GET ${BASE}/medicos?ativos=1`, `PUT ${BASE}/medicos/3`, `GET ${BASE}/especialidades`],
+    urlsMedicos,
+    'médicos: lista, só ativos, atualizar; e especialidades',
+  );
+  casos += 1;
+
+  const conflito = criarMedicosApi({
+    baseUrl: BASE,
+    fetchImpl: async () => resposta({ error: { code: 'medico_com_consultas', message: 'Desative o cadastro.' } }, 409),
+  });
+  const erroConflito = await capturar(() => conflito.remover(1));
+  afirmarIgual([409, 'Desative o cadastro.'], [erroConflito.status, erroConflito.message], '409 chega com a mensagem da API');
   casos += 1;
 
   const detalhe = apiCom(async () => resposta({ data: { id: 7, nome: 'Ana' } }));
