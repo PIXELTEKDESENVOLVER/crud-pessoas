@@ -24,14 +24,8 @@ foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {
 /** SQLite em memória com o mesmo esquema do container: contrato sem arquivo. */
 function bancoEmMemoria(): PDO
 {
-    $pdo = new PDO('sqlite::memory:', null, null, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
-
-    $esquema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-    afirmar('database/schema.sql precisa existir', $esquema !== false);
-    $pdo->exec($esquema);
+    $pdo = App\Database\Connection::create(App\Database\ConfiguracaoBanco::sqlite(':memory:'));
+    App\Database\Esquema::aplicar($pdo, 'sqlite');
 
     return $pdo;
 }
@@ -40,6 +34,7 @@ $testes = [
     'relógio' => 'testeRelogio',
     'nome de busca' => 'testeNomeBusca',
     'configuração' => 'testeConfiguracao',
+    'esquema' => 'testeEsquema',
     'cpf' => 'testeCpf',
     'validação' => 'testeValidacao',
     'resultado' => 'testeResultado',

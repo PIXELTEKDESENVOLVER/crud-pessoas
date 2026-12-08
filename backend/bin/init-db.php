@@ -4,24 +4,50 @@ declare(strict_types=1);
 
 use App\Config\Config;
 use App\Database\Connection;
+use App\Database\Esquema;
 
 require dirname(__DIR__) . '/src/autoload.php';
 
-$dbPath = Config::dbPath();
-$dbDir = dirname($dbPath);
+/**
+ * Cria as tabelas do banco configurado (DB_DRIVER). Roda na subida do
+ * container e no iniciar.ps1. No MySQL tenta de novo por até ~30 s, porque o
+ * servidor pode ainda estar terminando de subir.
+ */
 
-if (!is_dir($dbDir) && !mkdir($dbDir, 0775, true) && !is_dir($dbDir)) {
-    fwrite(STDERR, sprintf("[init-db] Não foi possível criar o diretório: %s%s", $dbDir, PHP_EOL));
+$config = Config::banco();
+
+if ($config->driver === 'sqlite') {
+    $pasta = dirname($config->caminho);
+
+    if (!is_dir($pasta) && !mkdir($pasta, 0775, true) && !is_dir($pasta)) {
+        fwrite(STDERR, "[init-db] Não foi possível criar o diretório: $pasta" . PHP_EOL);
+        exit(1);
+    }
+}
+
+$tentativas = 15;
+
+for ($tentativa = 1; ; $tentativa++) {
+    try {
+        $pdo = Connection::create($config);
+        break;
+    } catch (PDOException $erro) {
+        if ($tentativa >= $tentativas) {
+            fwrite(STDERR, '[init-db] Banco indisponível: ' . $erro->getMessage() . PHP_EOL);
+            exit(1);
+        }
+
+        fwrite(STDERR, "[init-db] Aguardando o banco ($tentativa/$tentativas)..." . PHP_EOL);
+        sleep(2);
+    }
+}
+
+try {
+    Esquema::aplicar($pdo, $config->driver);
+} catch (Throwable $erro) {
+    fwrite(STDERR, '[init-db] ' . $erro->getMessage() . PHP_EOL);
     exit(1);
 }
 
-$schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-
-if ($schema === false) {
-    fwrite(STDERR, "[init-db] Arquivo database/schema.sql não encontrado." . PHP_EOL);
-    exit(1);
-}
-
-Connection::create($dbPath)->exec($schema);
-
-fwrite(STDOUT, sprintf("[init-db] Banco pronto em %s%s", $dbPath, PHP_EOL));
+$destino = $config->driver === 'sqlite' ? $config->caminho : "{$config->host}/{$config->nome}";
+fwrite(STDOUT, "[init-db] Banco pronto ({$config->driver}): $destino" . PHP_EOL);
