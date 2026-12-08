@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Controller\ConsultaController;
 use App\Controller\MedicoController;
 use App\Controller\PacienteController;
 use App\Domain\Especialidades;
@@ -25,8 +26,9 @@ final class Routes
     /**
      * @param callable(): PacienteController $controller
      * @param callable(): MedicoController $medicos
+     * @param callable(): ConsultaController $consultas
      */
-    public static function register(Router $router, callable $controller, callable $medicos): void
+    public static function register(Router $router, callable $controller, callable $medicos, callable $consultas): void
     {
         $router->get('/health', static fn (): Response => Response::json(['status' => 'ok']));
 
@@ -62,6 +64,19 @@ final class Routes
         $router->delete(
             '/medicos/{id:int}',
             static fn (Request $request, array $params): Response => $medicos()->destroy((int) $params['id']),
+        );
+
+        // Consulta não tem PUT nem DELETE: só muda de status (cancelar preserva o histórico).
+        $router->get('/consultas', static fn (Request $request): Response => $consultas()->index($request));
+        $router->post('/consultas', static fn (Request $request): Response => $consultas()->store($request));
+        $router->get(
+            '/consultas/{id:int}',
+            static fn (Request $request, array $params): Response => $consultas()->show((int) $params['id']),
+        );
+        $router->map(
+            'PATCH',
+            '/consultas/{id:int}/status',
+            static fn (Request $request, array $params): Response => $consultas()->mudarStatus($request, (int) $params['id']),
         );
     }
 }

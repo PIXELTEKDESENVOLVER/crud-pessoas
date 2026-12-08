@@ -138,3 +138,32 @@ function testeErros(): int
 
     return $casos;
 }
+
+/** Etapa 4: o UNIQUE de horario_ativo nos dois bancos vira 409 horario_conflito; a FK continua genérica. */
+function testeErrosDeConsulta(): int
+{
+    $casos = 0;
+    $handler = new ErrorHandler();
+    $mensagem = 'Já existe uma consulta neste horário para este médico ou paciente.';
+
+    $doBanco = [
+        'sqlite' => 'SQLSTATE[23000]: Integrity constraint violation: 19 UNIQUE constraint failed: consultas.medico_id, consultas.horario_ativo',
+        'mysql' => "SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '3-2026-12-08 14:30:00' for key 'consultas.uk_consultas_medico_horario_ativo'",
+    ];
+
+    foreach ($doBanco as $banco => $texto) {
+        $resposta = $handler->toResponse(new PDOException($texto, 23000));
+        afirmarIgual(
+            [409, 'horario_conflito', $mensagem, ['data_hora' => $mensagem]],
+            [$resposta->status, $resposta->body['error']['code'] ?? '', $resposta->body['error']['message'] ?? '', $resposta->body['error']['fields'] ?? []],
+            "UNIQUE de horario_ativo ($banco) vira 409 horario_conflito no campo data_hora",
+        );
+        $casos++;
+    }
+
+    $fk = $handler->toResponse(new PDOException('SQLSTATE[23000]: Integrity constraint violation: 19 FOREIGN KEY constraint failed', 23000));
+    afirmarIgual([409, 'integrity_conflict'], [$fk->status, $fk->body['error']['code'] ?? ''], 'a chave estrangeira continua integrity_conflict');
+    $casos++;
+
+    return $casos;
+}

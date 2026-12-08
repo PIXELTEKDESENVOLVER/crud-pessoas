@@ -64,6 +64,7 @@ $testes = [
     'paciente com consultas' => 'testeRemoverPacienteComConsultas',
     'serviço de consulta' => 'testeServicoConsulta',
     'erros de médico' => 'testeErrosDeMedico',
+    'erros de consulta' => 'testeErrosDeConsulta',
     'contrato: SQLite' => static fn (): int
         => contrato(new App\Repository\PdoPacienteRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite', relogioDeTeste()),
     'contrato: memória' => static fn (): int

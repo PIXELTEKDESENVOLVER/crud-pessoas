@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App;
 
 use App\Config\Config;
+use App\Controller\ConsultaController;
 use App\Controller\MedicoController;
 use App\Controller\PacienteController;
 use App\Domain\MedicoValidator;
@@ -61,6 +62,7 @@ final class Bootstrap
             $router,
             fn (): PacienteController => new PacienteController($this->pacienteService()),
             fn (): MedicoController => new MedicoController($this->medicoService()),
+            fn (): ConsultaController => new ConsultaController($this->consultaService()),
         );
 
         return $router;

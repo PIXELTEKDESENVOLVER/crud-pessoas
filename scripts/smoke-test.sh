@@ -186,6 +186,32 @@ verificar_status 'GET /medicos?ativos=1' '200' "$status"
 status=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API_URL/medicos/$id_medico")
 verificar_status "DELETE /medicos/$id_medico" '204' "$status"
 
+echo "== 13. Consultas (só leitura: nada é gravado no banco de demonstração) =="
+status=$(status_http "$API_URL/consultas")
+verificar_status 'GET /consultas' '200' "$status"
+
+hoje=$(date +%F)
+status=$(status_http "$API_URL/consultas?data=$hoje")
+verificar_status "GET /consultas?data=$hoje" '200' "$status"
+
+status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/consultas" \
+  -H 'Content-Type: application/json' -d '{}')
+verificar_status 'POST /consultas {} (inválido)' '422' "$status"
+
+status=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$API_URL/consultas/999999/status" \
+  -H 'Content-Type: application/json' -d '{"status":"cancelada"}')
+verificar_status 'PATCH /consultas/999999/status (inexistente)' '404' "$status"
+
+metodos=$(curl -s -o /dev/null -D - -X OPTIONS "$API_URL/consultas/1/status" \
+  -H "Origin: $FRONTEND_URL" -H 'Access-Control-Request-Method: PATCH' | tr -d '\r' \
+  | grep -i '^access-control-allow-methods:' || true)
+if printf '%s' "$metodos" | grep -q 'PATCH'; then
+  echo "  [OK]   preflight libera PATCH: $metodos"
+else
+  echo "  [FALHA] preflight sem PATCH em Access-Control-Allow-Methods: $metodos"
+  falhas=$((falhas + 1))
+fi
+
 if [ "$falhas" -gt 0 ]; then
   echo
   echo "Resultado: $falhas verificação(ões) com falha."
