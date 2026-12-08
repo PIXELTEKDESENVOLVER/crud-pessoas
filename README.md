@@ -496,6 +496,7 @@ em `backend/tests/grupos/erros.php` — se o handler mudar, o teste avisa.
 | --------------------------------------- | ------------------------------------------------------------ |
 | `Não foi possível conectar ao servidor` | backend parado ou porta 8081 ocupada (`docker compose ps`)   |
 | Erro de CORS no console                 | origem fora de `CORS_ALLOWED_ORIGINS`                        |
-| Porta 8080/8081 em uso                  | altere o mapeamento no `docker-compose.yml` e `js/config.js` |
+| Porta 8080/8081 em uso                  | altere o mapeamento no `docker-compose.yml` e a porta em `js/config.js` |
+| `localhost` fica carregando (Windows)   | o WSL pode ocupar `localhost` no IPv6; abra <http://127.0.0.1:8080> (o front chama a API no mesmo host) |
 | Alterações não aparecem                 | rebuild: `docker compose up --build`                         |
 | Quero começar com banco vazio           | `docker compose down -v && docker compose up --build`        |
