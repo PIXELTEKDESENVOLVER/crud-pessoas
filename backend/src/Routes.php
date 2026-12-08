@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Controller\AutenticacaoController;
 use App\Controller\ConsultaController;
 use App\Controller\MedicoController;
 use App\Controller\PacienteController;
@@ -29,8 +30,16 @@ final class Routes
      * @param callable(): MedicoController $medicos
      * @param callable(): ConsultaController $consultas
      * @param callable(): PainelController $painel
+     * @param callable(): AutenticacaoController $autenticacao
      */
-    public static function register(Router $router, callable $controller, callable $medicos, callable $consultas, callable $painel): void
+    public static function register(
+        Router $router,
+        callable $controller,
+        callable $medicos,
+        callable $consultas,
+        callable $painel,
+        callable $autenticacao,
+    ): void
     {
         $router->get('/health', static fn (): Response => Response::json(['status' => 'ok']));
 
@@ -82,5 +91,9 @@ final class Routes
         );
 
         $router->get('/painel', static fn (): Response => $painel()->show());
+
+        // Etapa 6. As rotas que não pedem token estão em Bootstrap::ROTAS_ABERTAS.
+        $router->post('/login', static fn (Request $request): Response => $autenticacao()->entrar($request));
+        $router->post('/logout', static fn (Request $request): Response => $autenticacao()->sair($request));
     }
 }

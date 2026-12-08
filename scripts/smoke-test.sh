@@ -4,11 +4,14 @@
 # Uso: ./scripts/smoke-test.sh
 # Variáveis opcionais: API_URL (padrão http://localhost:8081),
 #                      FRONTEND_URL (padrão http://localhost:8080)
+#                      SMOKE_EMAIL / SMOKE_SENHA (padrão: o usuário da recepção do seed)
 
 set -euo pipefail
 
 API_URL="${API_URL:-http://localhost:8081}"
 FRONTEND_URL="${FRONTEND_URL:-http://localhost:8080}"
+SMOKE_EMAIL="${SMOKE_EMAIL:-recepcao@clinica.local}"
+SMOKE_SENHA="${SMOKE_SENHA:-recepcao123}"
 
 falhas=0
 
@@ -51,6 +54,22 @@ status_http() {
 echo "== 1. Health check da API =="
 status=$(status_http "$API_URL/health")
 verificar_status 'GET /health' '200' "$status"
+
+echo "== 1b. Login (Etapa 6) =="
+status=$(status_http "$API_URL/pacientes")
+verificar_status 'GET /pacientes sem token' '401' "$status"
+login=$(curl -s -X POST "$API_URL/login" -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$SMOKE_EMAIL\",\"senha\":\"$SMOKE_SENHA\"}")
+TOKEN=$(printf '%s' "$login" | sed -n 's/.*"token":"\([0-9a-f]*\)".*/\1/p')
+if [ -n "$TOKEN" ]; then
+  printf '  [OK]   POST /login devolveu um token\n'
+else
+  printf '  [FALHA] POST /login não devolveu token: %s\n' "$login"
+  exit 1
+fi
+
+# Daqui em diante todo pedido leva o token.
+curl() { command curl -H "Authorization: Bearer $TOKEN" "$@"; }
 
 echo "== 2. Frontend servido pelo Apache =="
 status=$(status_http "$FRONTEND_URL/")

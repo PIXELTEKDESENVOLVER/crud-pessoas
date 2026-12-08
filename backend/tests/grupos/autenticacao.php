@@ -77,3 +77,32 @@ function testeAutenticacao(): int
 
     return $casos;
 }
+
+/** O token sai do cabeçalho Authorization: Bearer; o Apache, depois do rewrite, o entrega como REDIRECT_HTTP_AUTHORIZATION. */
+function testeBearer(): int
+{
+    $comCabecalho = static function (string $chave, string $valor): ?string {
+        $_SERVER[$chave] = $valor;
+        $token = pedidoDeTeste('GET', '/pacientes')->bearer();
+        unset($_SERVER[$chave]);
+
+        return $token;
+    };
+
+    $casos = [
+        [$comCabecalho('HTTP_AUTHORIZATION', 'Bearer abc123'), 'abc123', 'Bearer abc123'],
+        [$comCabecalho('HTTP_AUTHORIZATION', 'bearer   abc123  '), 'abc123', 'sem diferenciar maiúsculas e com espaços'],
+        [$comCabecalho('HTTP_AUTHORIZATION', 'Basic dXNlcjpzZW5oYQ=='), null, 'outro esquema não é token'],
+        [$comCabecalho('HTTP_AUTHORIZATION', 'Bearer '), null, 'Bearer vazio não é token'],
+        [$comCabecalho('REDIRECT_HTTP_AUTHORIZATION', 'Bearer xyz'), 'xyz', 'o cabeçalho que o Apache repassa no rewrite'],
+        [pedidoDeTeste('GET', '/pacientes')->bearer(), null, 'sem cabeçalho: null'],
+    ];
+
+    foreach ($casos as [$recebido, $esperado, $descricao]) {
+        afirmarIgual($esperado, $recebido, $descricao);
+    }
+
+    unset($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'], $_SERVER['CONTENT_TYPE']);
+
+    return count($casos);
+}

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 /**
  * Apoio da suíte HTTP: um pedido à API, o corpo decodificado e pacientes
- * descartáveis com CPF válido. Sem estado global — cada chamada devolve o que
- * o teste precisa.
+ * descartáveis com CPF válido. O único estado global é o TOKEN do login que o
+ * rodar.php faz antes dos casos: api() o manda em todo pedido (5.5).
+ * O teste de login usa semToken() para escolher o token, ou nenhum.
  */
 
 /**
@@ -17,9 +18,18 @@ function api(string $metodo, string $caminho, ?array $dados = null, array $cabec
 {
     $corpo = $dados === null ? null : json_encode($dados, JSON_UNESCAPED_UNICODE);
 
-    return requisitar(URL . $caminho, $metodo, $corpo, $cabecalhos + [
-        'Content-Type' => 'application/json',
-    ]);
+    return requisitar(URL . $caminho, $metodo, $corpo, comToken($cabecalhos + ['Content-Type' => 'application/json']));
+}
+
+/**
+ * Acrescenta o token da suíte, para quem chama requisitar() direto.
+ *
+ * @param array<string, string> $cabecalhos
+ * @return array<string, string>
+ */
+function comToken(array $cabecalhos = []): array
+{
+    return $cabecalhos + ['Authorization' => 'Bearer ' . TOKEN];
 }
 
 /**
