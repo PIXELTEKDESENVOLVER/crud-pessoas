@@ -33,6 +33,7 @@ function testeRotas(): int
     $router = new Router();
 
     $construcoesDeMedico = 0;
+    $construcoesDeConsulta = 0;
 
     Routes::register(
         $router,
@@ -46,7 +47,33 @@ function testeRotas(): int
 
             throw new LogicException('fábrica de médico chamada');
         },
+        static function () use (&$construcoesDeConsulta): never {
+            $construcoesDeConsulta++;
+
+            throw new DomainException('fábrica de consulta chamada');
+        },
     );
+
+    // Etapa 4: as quatro rotas de consulta usam a sua fábrica; PATCH só em /status.
+    foreach ([['GET', '/consultas?data=2026-12-07'], ['POST', '/consultas'], ['GET', '/consultas/7'], ['PATCH', '/consultas/7/status']] as [$metodo, $caminho]) {
+        afirmar(
+            "$metodo $caminho chama a fábrica de consulta",
+            capturar(static fn (): Response => $router->dispatch(pedidoDeTeste($metodo, $caminho))) instanceof DomainException,
+        );
+        $casos++;
+    }
+    afirmarIgual(4, $construcoesDeConsulta, 'uma construção por requisição de consulta');
+    $casos++;
+
+    foreach ([['PATCH', '/consultas/7'], ['DELETE', '/consultas/7']] as [$metodo, $caminho]) {
+        $naoPermitido = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste($metodo, $caminho)));
+        afirmarIgual(
+            ['GET'],
+            $naoPermitido instanceof App\Exception\MethodNotAllowedException ? $naoPermitido->allowedMethods() : get_debug_type($naoPermitido),
+            "$metodo $caminho dá 405 com Allow: GET",
+        );
+        $casos++;
+    }
 
     // Etapa 3: /especialidades é lista fixa (sem banco); /medicos usa a sua fábrica.
     $especialidades = $router->dispatch(pedidoDeTeste('GET', '/especialidades'));

@@ -9,6 +9,7 @@ use App\Exception\HttpException;
 use App\Exception\MethodNotAllowedException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
+use App\Service\ConsultaService;
 use App\Service\MedicoService;
 use App\Service\PacienteService;
 use PDOException;
@@ -128,6 +129,17 @@ final class ErrorHandler
                     'code' => 'crm_conflict',
                     'message' => MedicoService::MENSAGEM_CRM_DUPLICADO,
                     'fields' => ['crm_numero' => MedicoService::MENSAGEM_CRM_DUPLICADO],
+                ],
+            ], 409);
+        }
+
+        // As chaves de consulta têm horario_ativo no nome: o SQLite cita a coluna, o MySQL a chave.
+        if (str_contains($mensagem, 'horario_ativo')) {
+            return Response::json([
+                'error' => [
+                    'code' => 'horario_conflito',
+                    'message' => ConsultaService::MENSAGEM_HORARIO_CONFLITO,
+                    'fields' => ['data_hora' => ConsultaService::MENSAGEM_HORARIO_CONFLITO],
                 ],
             ], 409);
         }

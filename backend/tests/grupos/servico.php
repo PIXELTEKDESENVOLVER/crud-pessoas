@@ -3,20 +3,66 @@
 declare(strict_types=1);
 
 use App\Domain\PacienteValidator;
+use App\Exception\ConflitoException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
+use App\Repository\ConsultasDoPaciente;
 use App\Repository\PacienteRepository;
 use App\Service\PacienteService;
 
+/** Dublê das consultas do paciente: devolve o número que o teste mandar e conta as perguntas. */
+final class ConsultasDoPacienteFalsas implements ConsultasDoPaciente
+{
+    public int $quantas = 0;
+    public int $perguntas = 0;
+
+    public function contarDoPaciente(int $pacienteId): int
+    {
+        $this->perguntas++;
+
+        return $this->quantas;
+    }
+}
+
 /**
  * O serviço testado com o dublê de repositório: regra de negócio sem banco.
- * @return array{0: PacienteRepository, 1: PacienteService}
+ * @return array{0: PacienteRepository, 1: PacienteService, 2: ConsultasDoPacienteFalsas}
  */
 function servicoDeTeste(): array
 {
     $repositorio = new PacienteRepositoryEmMemoria(relogioDeTeste());
+    $consultas = new ConsultasDoPacienteFalsas();
 
-    return [$repositorio, new PacienteService($repositorio, new PacienteValidator(relogioDeTeste()))];
+    return [$repositorio, new PacienteService($repositorio, new PacienteValidator(relogioDeTeste()), $consultas), $consultas];
+}
+
+function testeRemoverPacienteComConsultas(): int
+{
+    $casos = 0;
+    [, $servico, $consultas] = servicoDeTeste();
+    $maria = $servico->criar(dadosValidos());
+
+    $consultas->quantas = 2;
+    $conflito = capturar(static fn () => $servico->remover((int) $maria->id()));
+    afirmarIgual(
+        ['paciente_com_consultas', 'Este paciente tem consultas registradas e não pode ser excluído.'],
+        $conflito instanceof ConflitoException ? [$conflito->codigo(), $conflito->getMessage()] : get_debug_type($conflito),
+        'excluir paciente com consultas dá 409 paciente_com_consultas',
+    );
+    afirmarIgual(1, count($servico->listar()), 'e o paciente continua lá');
+    $casos += 2;
+
+    $consultas->perguntas = 0;
+    afirmar('excluir inexistente dá 404', capturar(static fn () => $servico->remover(999)) instanceof NotFoundException);
+    afirmarIgual(0, $consultas->perguntas, 'o 404 vem antes de perguntar pelas consultas');
+    $casos += 2;
+
+    $consultas->quantas = 0;
+    $servico->remover((int) $maria->id());
+    afirmarIgual([], $servico->listar(), 'sem consultas, exclui');
+    $casos++;
+
+    return $casos;
 }
 
 function testeServico(): int

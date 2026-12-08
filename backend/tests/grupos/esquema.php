@@ -74,5 +74,22 @@ function testeEsquema(): int
     );
     $casos++;
 
+    // Etapa 4: banco da 3 (pacientes e médicos com linhas, sem consultas) ganha a tabela sem down -v.
+    $da3 = $da2b;
+    $da3->exec("INSERT INTO medicos (nome, nome_busca, crm_numero, crm_uf, especialidade, ativo, criado_em, atualizado_em)
+                VALUES ('Carla', 'carla', '1234', 'SP', 'Cardiologia', 1, '2026-12-07T10:00:00Z', '2026-12-07T10:00:00Z')");
+    $da3->exec('DROP TABLE IF EXISTS consultas');
+    Esquema::aplicar($da3, 'sqlite');
+    afirmarIgual(
+        [1, 1, 0],
+        [
+            (int) $da3->query('SELECT COUNT(*) FROM pacientes')->fetchColumn(),
+            (int) $da3->query('SELECT COUNT(*) FROM medicos')->fetchColumn(),
+            (int) $da3->query('SELECT COUNT(*) FROM consultas')->fetchColumn(),
+        ],
+        'banco da 3 ganha a tabela consultas e mantém pacientes e médicos',
+    );
+    $casos++;
+
     return $casos;
 }

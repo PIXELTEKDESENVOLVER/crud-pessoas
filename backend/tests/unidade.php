@@ -18,6 +18,8 @@ require_once __DIR__ . '/repositorioEmMemoria.php';
 require_once __DIR__ . '/apoioPaciente.php';
 require_once __DIR__ . '/contrato.php';
 require_once __DIR__ . '/contratoMedico.php';
+require_once __DIR__ . '/consultaEmMemoria.php';
+require_once __DIR__ . '/contratoConsulta.php';
 
 foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {
     require_once $arquivo;
@@ -46,21 +48,53 @@ $testes = [
     'configuração' => 'testeConfiguracao',
     'esquema' => 'testeEsquema',
     'semeador' => 'testeSemeador',
+    'semeador de consultas' => 'testeSemeadorDeConsultas',
     'cpf' => 'testeCpf',
     'validação' => 'testeValidacao',
     'validação de médico' => 'testeValidacaoMedico',
+    'horário' => 'testeHorario',
+    'status da consulta' => 'testeStatusConsulta',
+    'validação de consulta' => 'testeValidacaoConsulta',
+    'filtro de consultas' => 'testeFiltroConsultas',
     'resultado' => 'testeResultado',
     'rotas' => 'testeRotas',
     'serviço' => 'testeServico',
     'erros' => 'testeErros',
     'serviço de médico' => 'testeServicoMedico',
+    'médico com consultas reais' => 'testeMedicoComConsultasReais',
+    'paciente com consultas' => 'testeRemoverPacienteComConsultas',
+    'serviço de consulta' => 'testeServicoConsulta',
     'erros de médico' => 'testeErrosDeMedico',
+    'erros de consulta' => 'testeErrosDeConsulta',
     'contrato: SQLite' => static fn (): int
         => contrato(new App\Repository\PdoPacienteRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite', relogioDeTeste()),
     'contrato: memória' => static fn (): int
         => contrato(new PacienteRepositoryEmMemoria(relogioDeTeste()), 'memória', relogioDeTeste()),
     'contrato de médico: SQLite' => static fn (): int
         => contratoMedico(new App\Repository\PdoMedicoRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite', relogioDeTeste()),
+    'contrato de consulta: SQLite' => static function (): int {
+        $pdo = bancoEmMemoria();
+
+        return contratoConsulta(
+            new App\Repository\PdoConsultaRepository($pdo, relogioDeTeste()),
+            new App\Repository\PdoPacienteRepository($pdo, relogioDeTeste()),
+            new App\Repository\PdoMedicoRepository($pdo, relogioDeTeste()),
+            'sqlite',
+            relogioDeTeste(),
+        );
+    },
+    'contrato de consulta: memória' => static function (): int {
+        $pacientes = new PacienteRepositoryEmMemoria(relogioDeTeste());
+        $medicos = new App\Repository\PdoMedicoRepository(bancoEmMemoria(), relogioDeTeste());
+
+        return contratoConsulta(
+            new ConsultaRepositoryEmMemoria(relogioDeTeste(), $pacientes, $medicos),
+            $pacientes,
+            $medicos,
+            'memória',
+            relogioDeTeste(),
+        );
+    },
 ];
 
 $inicio = hrtime(true);

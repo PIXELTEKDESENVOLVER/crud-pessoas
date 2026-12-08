@@ -12,6 +12,11 @@ export class ApiError extends Error {
   }
 }
 
+/** A explicação de um campo, quando a API mandou uma; senão a mensagem geral do erro. */
+export function mensagemDoCampo(erro, campo) {
+  return erro.fields?.[campo] ?? erro.message;
+}
+
 async function lerJson(response) {
   try {
     return await response.json();
@@ -129,8 +134,33 @@ export function criarEspecialidadesApi(opcoes = {}) {
   };
 }
 
+/** Ordem fixa dos filtros na query string de /consultas. */
+const FILTROS_DE_CONSULTA = ['data', 'medico_id', 'paciente_id', 'status'];
+
+/** Cliente de /consultas: filtros vazios ficam fora da URL; o status muda por PATCH. */
+export function criarConsultasApi(opcoes = {}) {
+  const request = criarRequisicao(opcoes);
+
+  return {
+    listar: async (filtros = {}) => {
+      const partes = FILTROS_DE_CONSULTA
+        .filter((nome) => filtros[nome] !== undefined && filtros[nome] !== null && String(filtros[nome]).trim() !== '')
+        .map((nome) => `${nome}=${encodeURIComponent(String(filtros[nome]).trim())}`);
+
+      return (await request(partes.length === 0 ? '/consultas' : `/consultas?${partes.join('&')}`)).data;
+    },
+
+    buscar: async (id) => (await request(`/consultas/${id}`)).data,
+
+    criar: async (dados) => (await request('/consultas', { method: 'POST', body: dados })).data,
+
+    mudarStatus: async (id, status) => (await request(`/consultas/${id}/status`, { method: 'PATCH', body: { status } })).data,
+  };
+}
+
 /** Instâncias usadas pela aplicação, com a configuração padrão. */
 export const pacientesApi = criarPacientesApi();
 export const medicosApi = criarMedicosApi();
 export const especialidadesApi = criarEspecialidadesApi();
+export const consultasApi = criarConsultasApi();
 

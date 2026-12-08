@@ -130,7 +130,7 @@ function testeCors(): int
 {
     $preflight = requisitar(URL . '/pacientes', 'OPTIONS', null, [
         'Origin' => ORIGEM,
-        'Access-Control-Request-Method' => 'PUT',
+        'Access-Control-Request-Method' => 'PATCH',
     ]);
     $permitida = api('GET', '/pacientes', null, ['Origin' => ORIGEM]);
     $estranha = api('GET', '/pacientes', null, ['Origin' => 'http://invasor.example']);
@@ -146,6 +146,11 @@ function testeCors(): int
         $preflight['cabecalhos']['access-control-allow-methods'] ?? '',
         'e os verbos que a API aceita',
     );
+    afirmarContem(
+        'PATCH',
+        $preflight['cabecalhos']['access-control-allow-methods'] ?? '',
+        'inclusive PATCH, da troca de status (Etapa 4)',
+    );
     afirmarIgual(
         ORIGEM,
         $permitida['cabecalhos']['access-control-allow-origin'] ?? '',
@@ -156,7 +161,7 @@ function testeCors(): int
         !isset($estranha['cabecalhos']['access-control-allow-origin']),
     );
 
-    return 5;
+    return 6;
 }
 
 function testeConteudoJson(): int

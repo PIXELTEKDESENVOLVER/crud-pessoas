@@ -54,3 +54,29 @@ export function exibirConvenio(convenio) {
 export function formatarCrm(numero, uf) {
   return `CRM/${String(uf ?? '').toUpperCase()} ${numero}`;
 }
+
+const ROTULOS_DE_STATUS = {
+  agendada: 'Agendada',
+  confirmada: 'Confirmada',
+  realizada: 'Realizada',
+  cancelada: 'Cancelada',
+  faltou: 'Faltou',
+};
+
+/** Texto do status, que sempre acompanha a cor da etiqueta. */
+export function rotuloStatus(status) {
+  return ROTULOS_DE_STATUS[status] ?? status;
+}
+
+/** '2026-12-08 14:30:00' → '14:30'. */
+export function formatarHora(dataHora) {
+  return String(dataHora).slice(11, 16);
+}
+
+/** '2026-12-08 14:30:00' → '08/12/2026 14:30'. */
+export function formatarDataHoraConsulta(dataHora) {
+  const [data] = String(dataHora).split(' ');
+  const [ano, mes, dia] = data.split('-');
+
+  return `${dia}/${mes}/${ano} ${formatarHora(dataHora)}`;
+}
