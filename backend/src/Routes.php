@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Controller\MedicoController;
 use App\Controller\PacienteController;
+use App\Domain\Especialidades;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
@@ -22,8 +24,9 @@ final class Routes
 {
     /**
      * @param callable(): PacienteController $controller
+     * @param callable(): MedicoController $medicos
      */
-    public static function register(Router $router, callable $controller): void
+    public static function register(Router $router, callable $controller, callable $medicos): void
     {
         $router->get('/health', static fn (): Response => Response::json(['status' => 'ok']));
 
@@ -41,6 +44,24 @@ final class Routes
         $router->delete(
             '/pacientes/{id:int}',
             static fn (Request $request, array $params): Response => $controller()->destroy((int) $params['id']),
+        );
+
+        // Lista fixa do domínio: não precisa de banco nem de controller.
+        $router->get('/especialidades', static fn (): Response => Response::json(['data' => Especialidades::TODAS]));
+
+        $router->get('/medicos', static fn (Request $request): Response => $medicos()->index($request));
+        $router->post('/medicos', static fn (Request $request): Response => $medicos()->store($request));
+        $router->get(
+            '/medicos/{id:int}',
+            static fn (Request $request, array $params): Response => $medicos()->show((int) $params['id']),
+        );
+        $router->put(
+            '/medicos/{id:int}',
+            static fn (Request $request, array $params): Response => $medicos()->update($request, (int) $params['id']),
+        );
+        $router->delete(
+            '/medicos/{id:int}',
+            static fn (Request $request, array $params): Response => $medicos()->destroy((int) $params['id']),
         );
     }
 }

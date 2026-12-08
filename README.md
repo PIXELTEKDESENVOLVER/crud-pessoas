@@ -10,19 +10,24 @@
 > - **Testes novos**: 2 casos de contrato do repositório (rodados no SQLite e no dublê em memória) e
 >   8 casos do cálculo do painel (`frontend/tests/grupos/resumo.js`).
 > - **Menu lateral e uma página por tela** (Etapa 1b): Painel, Agenda, Pacientes e Médicos;
->   no celular o menu vira barra no topo. Agenda e Médicos ainda estão "em construção".
+>   no celular o menu vira barra no topo. A Agenda ainda está "em construção".
 > - **Rodar sem Docker** no Windows: `.\iniciar.ps1` (usa o servidor embutido do PHP).
 > - **Dois bancos, o mesmo código** (Etapa 1a): MySQL 8.4 no Docker e SQLite local e nos testes,
 >   escolhidos por `DB_DRIVER`. O SQL ficou portátil: as datas são geradas no PHP por um relógio
 >   injetável, e a ordenação usa `nome_busca` (sem acento), igual nos dois bancos. O mesmo
 >   contrato do repositório passa no SQLite, no dublê em memória e no MySQL.
 > - **Dados de demonstração** (`bin/seed.php`): o sistema já abre com pacientes fictícios, sem
->   duplicar quando reinicia: 40 pacientes com nascimento, telefone e convênio.
+>   duplicar quando reinicia: 40 pacientes com nascimento, telefone e convênio, e 8 médicos.
 > - **Ficha do paciente** (Etapa 2b): data de nascimento, telefone (com DDD) e convênio
 >   (vazio = Particular). A tabela mostra Idade, Telefone e Convênio; o RG e o nome da mãe
 >   continuam no formulário.
 > - **Busca** (Etapa 2b): `GET /pacientes?busca=` acha por nome **sem acento** ("jose" acha
 >   "José") ou por parte do CPF; na tela, a caixa de busca filtra 300 ms depois da última tecla.
+> - **Médicos** (Etapa 3): cadastro com CRM (número + UF, único por estado) e especialidade de
+>   uma lista fixa; ativar e desativar (inativo não recebe consulta nova, mas fica no histórico).
+>   Excluir médico com consultas ou desativar médico com consultas futuras devolve `409`. As
+>   consultas chegam na Etapa 4: até lá o serviço conta consultas por uma interface
+>   (`ConsultasDoMedico`) que responde 0, e as regras já estão testadas com um dublê.
 > - **Suíte HTTP isolada** (`tests/rodarIsolado.php`): sobe uma API própria com banco temporário,
 >   em vez de sujar o banco de demonstração.
 >
@@ -135,10 +140,10 @@ docker compose logs -f frontend
 │   │   ├── index.php           # front controller (único arquivo acessível)
 │   │   └── .htaccess           # encaminha tudo para index.php
 │   ├── tests/                  # suítes sem PHPUnit, assertivas próprias
-│   │   ├── unidade.php         # runner: 195 casos, sem rede e sem banco em arquivo
-│   │   ├── unidadeMysql.php    # o contrato do repositório contra o MySQL (Docker)
+│   │   ├── unidade.php         # runner: 270 casos, sem rede e sem banco em arquivo
+│   │   ├── unidadeMysql.php    # os contratos de paciente e de médico contra o MySQL (Docker)
 │   │   ├── rodarIsolado.php    # sobe uma API com banco temporário e roda a suíte HTTP
-│   │   ├── rodar.php           # suíte HTTP: 60 casos
+│   │   ├── rodar.php           # suíte HTTP: 75 casos
 │   │   ├── contrato.php        # 22 promessas de PacienteRepository, rodadas 3×
 │   │   ├── repositorioEmMemoria.php # dublê que prova o contrato sem SQL
 │   │   ├── assertivas.php      # micro-runner (afirmar, afirmarIgual, capturar)
@@ -162,7 +167,7 @@ docker compose logs -f frontend
 │   ├── Dockerfile              # httpd:2.4-alpine
 │   ├── package.json            # só metadados + script de teste (sem dependências)
 │   ├── tests/                  # suíte do navegador, sem npm install
-│   │   ├── rodar.js            # runner: 127 casos (cpf, validação, api, formulário, resumo, navegação, menu, formatos, última resposta)
+│   │   ├── rodar.js            # runner: 146 casos (cpf, validação, api, formulário, resumo, navegação, menu, formatos, última resposta, validação de médico)
 │   │   ├── assertivas.js       # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── apoio/domFalso.js   # documento falso mínimo para testar o menu sem navegador
 │   │   └── grupos/             # um arquivo por grupo
@@ -217,6 +222,12 @@ inteiro, então as rotas ficam na raiz.
 | `POST`   | `/pacientes`      | Cadastra paciente      | `201`   |
 | `PUT`    | `/pacientes/{id}` | Atualiza paciente      | `200`   |
 | `DELETE` | `/pacientes/{id}` | Remove paciente        | `204`   |
+| `GET`    | `/medicos`        | Lista médicos (`?ativos=1` traz só os ativos) | `200` |
+| `GET`    | `/medicos/{id}`   | Busca um médico        | `200`   |
+| `POST`   | `/medicos`        | Cadastra médico        | `201`   |
+| `PUT`    | `/medicos/{id}`   | Atualiza médico (inclui `ativo`) | `200` |
+| `DELETE` | `/medicos/{id}`   | Remove médico          | `204`   |
+| `GET`    | `/especialidades` | Lista fixa de especialidades | `200` |
 
 ### Corpo de entrada (POST/PUT)
 
@@ -273,13 +284,15 @@ procurados literalmente. O `POST` devolve também o cabeçalho `Location: /pacie
 
 Os códigos são `validation_error`, `not_found`, `route_not_found`, `method_not_allowed`,
 `invalid_json`, `unsupported_media_type`, `cpf_conflict` e `internal_error` — os mesmos do livro.
+A Etapa 3 acrescentou `crm_conflict`, `medico_com_consultas` e `medico_com_consultas_pendentes`
+(este com `details.pendentes`, a quantidade de consultas que impede a desativação).
 
 | Status | Quando acontece                                       |
 | ------ | ----------------------------------------------------- |
 | `400`  | JSON malformado                                       |
 | `404`  | Rota ou paciente inexistente                            |
 | `405`  | Método não permitido na rota (responde `Allow`)       |
-| `409`  | CPF recusado pela restrição `UNIQUE` (corrida)        |
+| `409`  | CPF ou CRM recusado pelo `UNIQUE` (corrida); excluir ou desativar médico com consultas |
 | `415`  | Corpo enviado sem `Content-Type: application/json`    |
 | `422`  | Validação de campos (inclusive CPF duplicado)         |
 | `500`  | Erro inesperado (detalhes apenas no log do container) |
@@ -315,6 +328,16 @@ curl -X DELETE http://localhost:8081/pacientes/1
 | `data_nascimento` | Obrigatória, `AAAA-MM-DD`, data real, não no futuro e no máximo 130 anos atrás |
 | `telefone`      | Obrigatório, com DDD: 10 ou 11 dígitos (a máscara é ignorada)         |
 | `convenio`      | Opcional, até 60 caracteres; vazio aparece como "Particular"          |
+
+Médico:
+
+| Campo | Regra |
+| --- | --- |
+| `nome` | Mesmas regras do `nome` do paciente |
+| `crm_numero` | Obrigatório, 4 a 7 dígitos (zero à esquerda é mantido) |
+| `crm_uf` | Obrigatória, uma das 27 UFs (`sp` vira `SP`); o par número + UF é **único** |
+| `especialidade` | Obrigatória, uma de: Clínica Geral, Cardiologia, Pediatria, Dermatologia, Ortopedia, Ginecologia, Neurologia, Psiquiatria |
+| `ativo` | Opcional, `true` ou `false` (texto ou número são recusados); ausente = ativo ao criar, mantém ao editar |
 
 A validação existe **nos dois lados**, de propósito:
 
@@ -387,6 +410,20 @@ CREATE TABLE IF NOT EXISTS pacientes (
     UNIQUE KEY uk_pacientes_cpf (cpf),
     KEY idx_pacientes_nome_busca (nome_busca)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS medicos (
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    nome           VARCHAR(120) NOT NULL,
+    nome_busca     VARCHAR(120) COLLATE utf8mb4_bin NOT NULL,
+    crm_numero     VARCHAR(7) NOT NULL,
+    crm_uf         CHAR(2) NOT NULL,
+    especialidade  VARCHAR(40) NOT NULL,
+    ativo          TINYINT(1) NOT NULL DEFAULT 1,
+    criado_em      VARCHAR(20) NOT NULL,
+    atualizado_em  VARCHAR(20) NOT NULL,
+    UNIQUE KEY uk_medicos_crm (crm_numero, crm_uf),
+    KEY idx_medicos_nome_busca (nome_busca)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 ```
 
 Nenhuma regra de negócio mudou para trocar de banco: o `PacienteService` depende só da interface
@@ -399,10 +436,10 @@ Nenhuma regra de negócio mudou para trocar de banco: o `PacienteService` depend
 ### 7.1 Suítes automatizadas (sem PHPUnit)
 
 ```bash
-docker compose --profile testes run --rm unidade           # 195 casos, sem rede e sem banco em arquivo
-docker compose --profile testes run --rm unidade-mysql     # o contrato do repositório contra o MySQL
-docker compose --profile testes run --rm testes            # 60 casos HTTP, numa API própria com banco temporário
-docker compose --profile testes run --rm frontend-testes   # 127 casos do navegador, sem instalar nada
+docker compose --profile testes run --rm unidade           # 270 casos, sem rede e sem banco em arquivo
+docker compose --profile testes run --rm unidade-mysql     # 53 casos: os contratos de paciente e de médico contra o MySQL
+docker compose --profile testes run --rm testes            # 75 casos HTTP, numa API própria com banco temporário
+docker compose --profile testes run --rm frontend-testes   # 146 casos do navegador, sem instalar nada
 ```
 
 Ou direto na máquina, se houver `php` e `node`:
@@ -422,17 +459,21 @@ embutido do PHP com um SQLite temporário e o relógio fixo (`APP_ENV=teste`), r
 | `cpf` | 11 | máscara, dígitos verificadores, sequências repetidas, entradas inválidas |
 | `validação` | 36 | aceita e normaliza; uma mensagem por campo, com o texto exato |
 | `resultado` | 5 | `ValidationResult` é imutável e preserva o primeiro erro do campo |
-| `rotas` | 10 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller |
+| `rotas` | 14 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller |
 | `serviço` | 19 | CPF único, 404 antes de validar, atualizar sem trocar o próprio CPF |
 | `erros` | 15 | 422/405/404/400/409/500, `fields`, `Allow`, `UNIQUE` de CPF e 23000 que não é CPF |
 | `contrato` | 35 × 3 | as **mesmas** promessas passam no `PdoPacienteRepository` (SQLite e MySQL) e no dublê em memória, incluindo data do relógio, ordenação sem acento, mensagem de CPF duplicado e busca por nome/CPF |
 | `relógio` | 4 | relógio fixo, fuso da clínica e carimbo em UTC |
 | `nome de busca` | 4 | minúsculas, sem acento, espaços simples |
 | `configuração` | 7 | `DB_DRIVER`, `DB_*`, `RELOGIO_FIXO` só em `APP_ENV=teste`, chaves estrangeiras no SQLite |
-| `esquema` | 4 | idempotente, CPF único, recusa banco antigo com instrução |
-| `semeador` | 10 | seed só no banco vazio, sem duplicar; 40 pacientes válidos |
+| `esquema` | 5 | idempotente, CPF único, recusa banco antigo com instrução; banco da 2b ganha a tabela `medicos` |
+| `semeador` | 13 | seed só em tabela vazia, sem duplicar; 40 pacientes e 8 médicos válidos, um por especialidade |
+| `validação de médico` | 28 | CRM, UF, especialidade da lista e `ativo` booleano, com as frases exatas |
+| `serviço de médico` | 17 | CRM único por UF, `ativo` mantido no PUT, 409 de exclusão e de desativação (dublê de consultas) |
+| `erros de médico` | 4 | 409 com `details`, `UNIQUE` do CRM vira `crm_conflict` (SQLite e MySQL) |
+| `contrato de médico` | 18 × 2 | o `PdoMedicoRepository` no SQLite e no MySQL: `ativo` booleano, ordem sem acento, `UNIQUE` (número, UF) |
 
-A suíte HTTP (`rodar.php`) cobre 18 testes: health, listagem, busca por nome sem acento, criação (201 + `Location`),
+A suíte HTTP (`rodar.php`) cobre 24 testes (os 6 últimos de médicos e especialidades): health, listagem, busca por nome sem acento, criação (201 + `Location`),
 422 por campo, CPF repetido, busca, atualização, exclusão (204 e 404 depois), rota inexistente, a rota antiga `/pessoas` (404),
 405 com `Allow`, JSON quebrado, `Content-Type` que não é JSON (415), `Content-Type` com caixa
 diferente (`Application/JSON` é aceito), id não numérico (404 da rota, sem tocar no banco),

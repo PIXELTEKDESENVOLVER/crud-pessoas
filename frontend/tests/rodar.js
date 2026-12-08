@@ -7,6 +7,7 @@ import { testeNavegacao } from './grupos/navegacao.js';
 import { testeResumo } from './grupos/resumo.js';
 import { testeUltimaResposta } from './grupos/ultimaResposta.js';
 import { testeValidacao } from './grupos/validacao.js';
+import { testeValidacaoMedico } from './grupos/validacaoMedico.js';
 
 /**
  * Suíte do frontend: módulos puros, sem DOM real e sem rede.
@@ -29,6 +30,7 @@ const testes = [
   ['menu', testeMenu],
   ['formatos', testeFormatos],
   ['última resposta', testeUltimaResposta],
+  ['validação de médico', testeValidacaoMedico],
 ];
 
 const inicio = performance.now();

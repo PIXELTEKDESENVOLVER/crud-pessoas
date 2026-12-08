@@ -21,16 +21,16 @@ async function lerJson(response) {
 }
 
 /**
- * Cria o cliente HTTP da API.
+ * Cria a função que fala com a API: JSON de ida e volta e erros como ApiError.
  *
  * `baseUrl` e `fetchImpl` entram por parâmetro para permitir testes
  * sem rede e sem depender de globais (inversão de dependência).
  */
-export function criarPacientesApi({
+function criarRequisicao({
   baseUrl = API_BASE_URL,
   fetchImpl = (entrada, opcoes) => globalThis.fetch(entrada, opcoes),
 } = {}) {
-  async function request(path, { method = 'GET', body } = {}) {
+  return async function request(path, { method = 'GET', body } = {}) {
     const options = {
       method,
       headers: { Accept: 'application/json' },
@@ -79,7 +79,12 @@ export function criarPacientesApi({
     }
 
     return payload;
-  }
+  };
+}
+
+/** Cliente de /pacientes. */
+export function criarPacientesApi(opcoes = {}) {
+  const request = criarRequisicao(opcoes);
 
   return {
     listar: async (busca = '') => {
@@ -98,6 +103,34 @@ export function criarPacientesApi({
   };
 }
 
-/** Instância usada pela aplicação, com a configuração padrão. */
+/** Cliente de /medicos. `listar(true)` traz só os ativos. */
+export function criarMedicosApi(opcoes = {}) {
+  const request = criarRequisicao(opcoes);
+
+  return {
+    listar: async (somenteAtivos = false) => (await request(somenteAtivos ? '/medicos?ativos=1' : '/medicos')).data,
+
+    buscar: async (id) => (await request(`/medicos/${id}`)).data,
+
+    criar: async (dados) => (await request('/medicos', { method: 'POST', body: dados })).data,
+
+    atualizar: async (id, dados) => (await request(`/medicos/${id}`, { method: 'PUT', body: dados })).data,
+
+    remover: async (id) => request(`/medicos/${id}`, { method: 'DELETE' }),
+  };
+}
+
+/** A lista fixa de especialidades, para os selects. */
+export function criarEspecialidadesApi(opcoes = {}) {
+  const request = criarRequisicao(opcoes);
+
+  return {
+    listar: async () => (await request('/especialidades')).data,
+  };
+}
+
+/** Instâncias usadas pela aplicação, com a configuração padrão. */
 export const pacientesApi = criarPacientesApi();
+export const medicosApi = criarMedicosApi();
+export const especialidadesApi = criarEspecialidadesApi();
 

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Exception\ConflitoException;
 use App\Exception\HttpException;
 use App\Exception\MethodNotAllowedException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
+use App\Service\MedicoService;
 use App\Service\PacienteService;
 use PDOException;
 use Throwable;
@@ -30,6 +32,10 @@ final class ErrorHandler
 
         if ($exception instanceof NotFoundException) {
             return $this->notFoundResponse($exception);
+        }
+
+        if ($exception instanceof ConflitoException) {
+            return $this->conflitoResponse($exception);
         }
 
         if ($exception instanceof PDOException && $this->isIntegrityViolation($exception)) {
@@ -63,6 +69,17 @@ final class ErrorHandler
                 'fields' => $exception->fields(),
             ],
         ], 422);
+    }
+
+    private function conflitoResponse(ConflitoException $exception): Response
+    {
+        $erro = ['code' => $exception->codigo(), 'message' => $exception->getMessage()];
+
+        if ($exception->detalhes() !== []) {
+            $erro['details'] = $exception->detalhes();
+        }
+
+        return Response::json(['error' => $erro], 409);
     }
 
     private function notFoundResponse(NotFoundException $exception): Response
@@ -100,6 +117,19 @@ final class ErrorHandler
     {
         if ($this->isCpfUniqueViolation($exception)) {
             return $this->cpfConflictResponse();
+        }
+
+        // SQLite cita as colunas (medicos.crm_numero), o MySQL cita a chave (uk_medicos_crm).
+        $mensagem = $exception->getMessage();
+
+        if (str_contains($mensagem, 'uk_medicos_crm') || str_contains($mensagem, 'medicos.crm_numero')) {
+            return Response::json([
+                'error' => [
+                    'code' => 'crm_conflict',
+                    'message' => MedicoService::MENSAGEM_CRM_DUPLICADO,
+                    'fields' => ['crm_numero' => MedicoService::MENSAGEM_CRM_DUPLICADO],
+                ],
+            ], 409);
         }
 
         error_log(sprintf('[api] integridade: %s', $exception->getMessage()));

@@ -49,3 +49,8 @@ export function exibirConvenio(convenio) {
 
   return nome === '' ? 'Particular' : nome;
 }
+
+/** CRM como aparece na tabela: CRM/SP 123456. */
+export function formatarCrm(numero, uf) {
+  return `CRM/${String(uf ?? '').toUpperCase()} ${numero}`;
+}

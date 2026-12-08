@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 use App\Database\Semeador;
 use App\Domain\Paciente;
+use App\Domain\Especialidades;
+use App\Domain\Medico;
+use App\Domain\MedicoValidator;
 use App\Domain\PacienteValidator;
+use App\Repository\PdoMedicoRepository;
 
 /**
  * O seed de demonstração: cria os pacientes só quando o banco está vazio,
@@ -15,9 +19,10 @@ function testeSemeador(): int
     $casos = 0;
 
     $repositorio = new PacienteRepositoryEmMemoria(relogioDeTeste());
-    $semeador = new Semeador($repositorio);
+    $medicos = new PdoMedicoRepository(bancoEmMemoria(), relogioDeTeste());
+    $semeador = new Semeador($repositorio, $medicos);
 
-    afirmarIgual(40, $semeador->semear(), 'num banco vazio cria os 40 pacientes de demonstração');
+    afirmarIgual(['pacientes' => 40, 'medicos' => 8], $semeador->semear(), 'num banco vazio cria 40 pacientes e 8 médicos');
     $casos++;
     $pacientes = $repositorio->todos();
     afirmarIgual(40, count($pacientes), 'e eles ficam gravados');
@@ -57,14 +62,41 @@ function testeSemeador(): int
     afirmar("cerca de um terço particular (recebi $particulares)", $particulares >= 10 && $particulares <= 17);
     $casos++;
 
-    afirmarIgual(0, $semeador->semear(), 'rodar de novo não cria ninguém');
+    // Etapa 3: os médicos de demonstração.
+    $todosMedicos = $medicos->todos();
+    $recusadosMedicos = [];
+    foreach ($todosMedicos as $m) {
+        $erros = (new MedicoValidator())->validar([
+            'nome' => $m->nome(), 'crm_numero' => $m->crmNumero(), 'crm_uf' => $m->crmUf(), 'especialidade' => $m->especialidade(),
+        ])->erros();
+        if ($erros !== []) {
+            $recusadosMedicos[$m->nome()] = $erros;
+        }
+    }
+    afirmarIgual([], $recusadosMedicos, 'os 8 médicos passam no MedicoValidator');
+    $casos++;
+    $especialidades = array_map(static fn (Medico $m): string => $m->especialidade(), $todosMedicos);
+    sort($especialidades);
+    $esperadas = Especialidades::TODAS;
+    sort($esperadas);
+    afirmarIgual($esperadas, $especialidades, 'um médico por especialidade');
+    $casos++;
+    $inativos = array_values(array_filter($todosMedicos, static fn (Medico $m): bool => !$m->ativo()));
+    afirmarIgual(['Psiquiatria'], array_map(static fn (Medico $m): string => $m->especialidade(), $inativos), 'exatamente 1 inativo, o de Psiquiatria');
+    $casos++;
+
+    afirmarIgual(['pacientes' => 0, 'medicos' => 0], $semeador->semear(), 'rodar de novo não cria ninguém');
     $casos++;
     afirmarIgual(40, count($repositorio->todos()), 'e não duplica');
     $casos++;
 
     $comGente = new PacienteRepositoryEmMemoria(relogioDeTeste());
     $comGente->criar(pacienteDeTeste(null, 'Paciente Real', '11144477735', ['rg' => 'MG-1', 'nome_genitora' => 'Mãe Real']));
-    afirmarIgual(0, (new Semeador($comGente))->semear(), 'banco que já tem alguém não recebe o seed');
+    afirmarIgual(
+        ['pacientes' => 0, 'medicos' => 8],
+        (new Semeador($comGente, new PdoMedicoRepository(bancoEmMemoria(), relogioDeTeste())))->semear(),
+        'com pacientes e sem médicos, semeia só os médicos',
+    );
     $casos++;
 
     return $casos;

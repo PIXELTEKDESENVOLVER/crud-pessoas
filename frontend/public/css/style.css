@@ -306,7 +306,8 @@ body {
   font-weight: 600;
 }
 
-.campo input {
+.campo input,
+.campo select {
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--cor-borda);
   border-radius: 10px;
@@ -321,15 +322,37 @@ body {
   color: #5a6584;
 }
 
-.campo input:focus {
+.campo input:focus,
+.campo select:focus {
   outline: none;
   border-color: var(--cor-primaria);
   box-shadow: 0 0 0 3px var(--cor-primaria-brilho);
 }
 
-.campo input.campo-invalido {
+.campo input.campo-invalido,
+.campo select.campo-invalido {
   border-color: var(--cor-perigo);
   box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
+}
+
+/* Situação do médico na tabela. */
+.situacao {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.situacao--ativo {
+  background: var(--cor-sucesso-fundo);
+  color: var(--cor-sucesso-texto);
+}
+
+.situacao--inativo {
+  background: var(--cor-superficie-alta);
+  color: var(--cor-texto-suave);
 }
 
 .opcional {

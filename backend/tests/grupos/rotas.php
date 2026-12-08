@@ -32,11 +32,41 @@ function testeRotas(): int
 
     $router = new Router();
 
-    Routes::register($router, static function () use (&$construcoes): never {
-        $construcoes++;
+    $construcoesDeMedico = 0;
 
-        throw new RuntimeException('a fábrica não deveria ser chamada');
-    });
+    Routes::register(
+        $router,
+        static function () use (&$construcoes): never {
+            $construcoes++;
+
+            throw new RuntimeException('a fábrica não deveria ser chamada');
+        },
+        static function () use (&$construcoesDeMedico): never {
+            $construcoesDeMedico++;
+
+            throw new LogicException('fábrica de médico chamada');
+        },
+    );
+
+    // Etapa 3: /especialidades é lista fixa (sem banco); /medicos usa a sua fábrica.
+    $especialidades = $router->dispatch(pedidoDeTeste('GET', '/especialidades'));
+    afirmarIgual([200, 8], [$especialidades->status, count($especialidades->body['data'] ?? [])], '/especialidades responde as 8');
+    $casos++;
+    afirmarIgual(0, $construcoesDeMedico, '/especialidades não constrói controller nem abre PDO');
+    $casos++;
+    $medicoAbc = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/medicos/abc')));
+    afirmar(
+        '/medicos/abc não casa com {id:int}',
+        $medicoAbc instanceof HttpException && $medicoAbc->status() === 404,
+        'recebi ' . $medicoAbc::class,
+    );
+    $casos++;
+    afirmar(
+        'GET /medicos chama a fábrica de médico',
+        capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/medicos?ativos=1'))) instanceof LogicException
+            && $construcoesDeMedico === 1,
+    );
+    $casos++;
 
     $health = $router->dispatch(pedidoDeTeste('GET', '/health'));
     afirmarIgual(200, $health->status, '/health responde 200');

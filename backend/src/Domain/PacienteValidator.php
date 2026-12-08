@@ -14,8 +14,6 @@ use DateTimeImmutable;
  */
 final class PacienteValidator implements PacienteValidatorInterface
 {
-    private const NOME_MINIMO = 3;
-    private const NOME_MAXIMO = 120;
     private const RG_MINIMO = 4;
     private const RG_MAXIMO = 20;
     private const CONVENIO_MAXIMO = 60;
@@ -43,10 +41,10 @@ final class PacienteValidator implements PacienteValidatorInterface
 
         $erros = array_filter(
             [
-                'nome' => $this->validarNome($normalizados['nome'], 'nome'),
+                'nome' => RegraNome::validar($normalizados['nome'], 'nome'),
                 'cpf' => $this->validarCpf(new Cpf($normalizados['cpf'])),
                 'rg' => $this->validarRg($normalizados['rg']),
-                'nome_genitora' => $this->validarNome($normalizados['nome_genitora'], 'nome da genitora'),
+                'nome_genitora' => RegraNome::validar($normalizados['nome_genitora'], 'nome da genitora'),
                 'data_nascimento' => $this->validarNascimento($normalizados['data_nascimento']),
                 'telefone' => $this->validarTelefone($normalizados['telefone']),
                 'convenio' => mb_strlen($normalizados['convenio']) > self::CONVENIO_MAXIMO
@@ -72,27 +70,6 @@ final class PacienteValidator implements PacienteValidatorInterface
     private function normalizarEspacos(string $valor): string
     {
         return preg_replace('/\s+/u', ' ', $valor) ?? $valor;
-    }
-
-    private function validarNome(string $nome, string $rotulo): ?string
-    {
-        if ($nome === '') {
-            return sprintf('O %s é obrigatório.', $rotulo);
-        }
-
-        if (mb_strlen($nome) < self::NOME_MINIMO) {
-            return sprintf('O %s deve ter no mínimo %d caracteres.', $rotulo, self::NOME_MINIMO);
-        }
-
-        if (mb_strlen($nome) > self::NOME_MAXIMO) {
-            return sprintf('O %s deve ter no máximo %d caracteres.', $rotulo, self::NOME_MAXIMO);
-        }
-
-        if (preg_match("/^[\p{L}][\p{L} '.-]*$/u", $nome) !== 1) {
-            return sprintf('O %s contém caracteres inválidos.', $rotulo);
-        }
-
-        return null;
     }
 
     private function validarCpf(Cpf $cpf): ?string

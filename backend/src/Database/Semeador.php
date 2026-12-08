@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Database;
 
 use App\Domain\Cpf;
+use App\Domain\Medico;
 use App\Domain\Paciente;
+use App\Repository\MedicoRepository;
 use App\Repository\PacienteRepository;
 
 /**
  * Dados de demonstração, para o sistema não abrir vazio na apresentação.
  * Todos fictícios (LGPD): os CPFs passam no dígito verificador, mas não
- * pertencem a ninguém deste cadastro. Só grava quando o banco está vazio.
+ * pertencem a ninguém deste cadastro. Cada tabela só é semeada quando está
+ * vazia, independente da outra (um banco da 2b ganha os médicos sem duplicar pacientes).
  */
 final class Semeador
 {
@@ -59,12 +62,45 @@ final class Semeador
         ['Heloísa Prado', '20557832705', 'SP-43.331.629', 'Marta Prado', '1944-10-04', '1933330034', 'Unimed'],
     ];
 
-    public function __construct(private readonly PacienteRepository $pacientes)
-    {
+    /** @var list<array{0: string, 1: string, 2: string, 3: string, 4: bool}> nome, CRM, UF, especialidade, ativo */
+    private const MEDICOS = [
+        ['Renata Albuquerque', '112233', 'SP', 'Clínica Geral', true],
+        ['Eduardo Tavares', '54321', 'MG', 'Cardiologia', true],
+        ['Juliana Prado', '287654', 'RJ', 'Pediatria', true],
+        ['Fernanda Queiroz', '98765', 'PR', 'Dermatologia', true],
+        ['Gustavo Menezes', '3456789', 'RS', 'Ortopedia', true],
+        ['Patrícia Lacerda', '76543', 'BA', 'Ginecologia', true],
+        ['Ricardo Barros', '445566', 'PE', 'Neurologia', true],
+        // Inativo de propósito: a tela de médicos mostra os dois estados.
+        ['Sílvia Moura', '23456', 'SC', 'Psiquiatria', false],
+    ];
+
+    public function __construct(
+        private readonly PacienteRepository $pacientes,
+        private readonly MedicoRepository $medicos,
+    ) {
     }
 
-    /** @return int quantos pacientes foram criados (40, ou 0 se o banco já tinha alguém) */
-    public function semear(): int
+    /** @return array{pacientes: int, medicos: int} quantos de cada foram criados */
+    public function semear(): array
+    {
+        return ['pacientes' => $this->semearPacientes(), 'medicos' => $this->semearMedicos()];
+    }
+
+    private function semearMedicos(): int
+    {
+        if ($this->medicos->todos() !== []) {
+            return 0;
+        }
+
+        foreach (self::MEDICOS as [$nome, $crm, $uf, $especialidade, $ativo]) {
+            $this->medicos->criar(new Medico(null, $nome, $crm, $uf, $especialidade, $ativo));
+        }
+
+        return count(self::MEDICOS);
+    }
+
+    private function semearPacientes(): int
     {
         if ($this->pacientes->todos() !== []) {
             return 0;

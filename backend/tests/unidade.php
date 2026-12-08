@@ -17,6 +17,7 @@ require_once dirname(__DIR__) . '/src/autoload.php';
 require_once __DIR__ . '/repositorioEmMemoria.php';
 require_once __DIR__ . '/apoioPaciente.php';
 require_once __DIR__ . '/contrato.php';
+require_once __DIR__ . '/contratoMedico.php';
 
 foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {
     require_once $arquivo;
@@ -47,14 +48,19 @@ $testes = [
     'semeador' => 'testeSemeador',
     'cpf' => 'testeCpf',
     'validação' => 'testeValidacao',
+    'validação de médico' => 'testeValidacaoMedico',
     'resultado' => 'testeResultado',
     'rotas' => 'testeRotas',
     'serviço' => 'testeServico',
     'erros' => 'testeErros',
+    'serviço de médico' => 'testeServicoMedico',
+    'erros de médico' => 'testeErrosDeMedico',
     'contrato: SQLite' => static fn (): int
         => contrato(new App\Repository\PdoPacienteRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite', relogioDeTeste()),
     'contrato: memória' => static fn (): int
         => contrato(new PacienteRepositoryEmMemoria(relogioDeTeste()), 'memória', relogioDeTeste()),
+    'contrato de médico: SQLite' => static fn (): int
+        => contratoMedico(new App\Repository\PdoMedicoRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite', relogioDeTeste()),
 ];
 
 $inicio = hrtime(true);

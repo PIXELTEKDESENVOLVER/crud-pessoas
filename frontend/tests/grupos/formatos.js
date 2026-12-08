@@ -1,10 +1,12 @@
-import { calcularIdade, exibirConvenio, formatarTelefone } from '../../public/js/formatos.js';
+import { calcularIdade, exibirConvenio, formatarCrm, formatarTelefone } from '../../public/js/formatos.js';
 import { validarPaciente } from '../../public/js/validador.js';
 import { afirmarIgual } from '../assertivas.js';
 
 /** Telefone com máscara, idade em anos completos e convênio vazio = "Particular". */
 export function testeFormatos() {
   const casos = [
+    [formatarCrm('123456', 'SP'), 'CRM/SP 123456', 'CRM exibido como CRM/UF número'],
+    [formatarCrm('0123', 'rj'), 'CRM/RJ 0123', 'UF em maiúsculas e zero à esquerda mantido'],
     [formatarTelefone('11987654321'), '(11) 98765-4321', 'celular com 11 dígitos'],
     [formatarTelefone('1134567890'), '(11) 3456-7890', 'fixo com 10 dígitos'],
     [formatarTelefone('119'), '(11) 9', 'máscara progressiva enquanto digita'],
