@@ -1,4 +1,5 @@
 import { calcularIdade, exibirConvenio, formatarTelefone } from '../../public/js/formatos.js';
+import { validarPaciente } from '../../public/js/validador.js';
 import { afirmarIgual } from '../assertivas.js';
 
 /** Telefone com máscara, idade em anos completos e convênio vazio = "Particular". */
@@ -10,7 +11,9 @@ export function testeFormatos() {
     [formatarTelefone('1'), '(1', 'um dígito só abre o DDD'],
     [formatarTelefone(''), '', 'vazio continua vazio'],
     [formatarTelefone('(11) 98765-4321'), '(11) 98765-4321', 'ignora a máscara que já existe'],
-    [formatarTelefone('119876543210000'), '(11) 98765-4321', 'corta em 11 dígitos'],
+    [formatarTelefone('+55 11 98765-4321'), '5511987654321', 'com mais de 11 dígitos não corta: devolve os dígitos para o validador recusar'],
+    [validarPaciente({ telefone: formatarTelefone('+55 11 98765-4321') }, new Date(2026, 11, 7)).telefone,
+      'Informe o telefone com DDD (10 ou 11 dígitos).', '+55 colado no campo chega recusado ao validador'],
     [calcularIdade('1990-05-10', new Date(2026, 11, 7)), 36, 'idade em anos completos'],
     [calcularIdade('1990-12-08', new Date(2026, 11, 7)), 35, 'véspera do aniversário'],
     [calcularIdade('1990-12-07', new Date(2026, 11, 7)), 36, 'aniversário hoje conta'],

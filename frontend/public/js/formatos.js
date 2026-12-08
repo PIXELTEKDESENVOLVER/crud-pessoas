@@ -5,12 +5,17 @@ import { somenteDigitos } from './cpf.js';
  * escondido (quem precisa de "hoje" recebe a data por parâmetro).
  */
 
-/** Máscara progressiva: (11) 9, (11) 3456-7890, (11) 98765-4321. Corta em 11 dígitos. */
+/**
+ * Máscara progressiva: (11) 9, (11) 3456-7890, (11) 98765-4321.
+ * Mais de 11 dígitos (ex.: "+55 11 98765-4321" colado) não é cortado: cortar
+ * viraria outro telefone válido, "(55) 11987-6543". Os dígitos voltam sem
+ * máscara e o validador recusa.
+ */
 export function formatarTelefone(valor) {
-  const d = somenteDigitos(valor).slice(0, 11);
+  const d = somenteDigitos(valor);
 
-  if (d === '') {
-    return '';
+  if (d === '' || d.length > 11) {
+    return d;
   }
 
   if (d.length <= 2) {

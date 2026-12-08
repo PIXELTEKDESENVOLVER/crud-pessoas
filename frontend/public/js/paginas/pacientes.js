@@ -1,6 +1,7 @@
 import { ApiError, pacientesApi } from '../api.js';
 import { validarPaciente } from '../validador.js';
 import * as ui from '../ui.js';
+import { OBSOLETA, apenasAUltima } from '../ultimaResposta.js';
 import { iniciarPagina } from './comum.js';
 
 /**
@@ -15,6 +16,9 @@ let enviando = false;
 let buscaAtual = '';
 let temporizadorDaBusca = null;
 const ESPERA_DA_BUSCA_MS = 300;
+
+/** Busca, salvar e excluir recarregam a lista; só a resposta do último pedido desenha a tabela. */
+const listarPacientes = apenasAUltima((busca) => pacientesApi.listar(busca));
 
 function tratarErro(erro, mensagemPadrao) {
   if (erro instanceof ApiError) {
@@ -31,8 +35,14 @@ async function carregarPacientes() {
   ui.exibirCarregando();
 
   try {
-    const pacientes = await pacientesApi.listar(buscaAtual);
-    ui.renderizarTabela(pacientes, { aoEditar: iniciarEdicao, aoRemover: excluirPaciente }, buscaAtual);
+    const busca = buscaAtual;
+    const pacientes = await listarPacientes(busca);
+
+    if (pacientes === OBSOLETA) {
+      return;
+    }
+
+    ui.renderizarTabela(pacientes, { aoEditar: iniciarEdicao, aoRemover: excluirPaciente }, busca);
   } catch (erro) {
     ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPaciente }, buscaAtual);
     tratarErro(erro, 'Não foi possível carregar os cadastros.');
