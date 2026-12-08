@@ -29,7 +29,7 @@ final class Semeador
     {
     }
 
-    /** @return int quantas pacientes foram criadas (0 se o banco já tinha alguém) */
+    /** @return int quantos pacientes foram criados (0 se o banco já tinha alguém) */
     public function semear(): int
     {
         if ($this->pacientes->todos() !== []) {

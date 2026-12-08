@@ -45,7 +45,7 @@ export async function testeApi() {
     return resposta({ data: { id: 7 } }, 201);
   });
 
-  afirmarIgual({ id: 7 }, await criacao.criar({ nome: 'Maria' }), 'criar devolve o paciente gravada');
+  afirmarIgual({ id: 7 }, await criacao.criar({ nome: 'Maria' }), 'criar devolve o paciente gravado');
   casos += 1;
   afirmarIgual(`${BASE}/pacientes`, pedido.url, 'criar chama POST /pacientes');
   casos += 1;

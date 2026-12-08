@@ -298,7 +298,7 @@ A validação existe **nos dois lados**, de propósito:
 - no navegador (`js/validador.js`) para dar retorno rápido ao usuário;
 - na API (`Domain/PacienteValidator.php`), que é a **fonte da verdade**.
 
-Nunca confie apenas na validação do frontend: qualquer paciente pode chamar a API diretamente.
+Nunca confie apenas na validação do frontend: qualquer pessoa pode chamar a API diretamente.
 
 ### CORS
 

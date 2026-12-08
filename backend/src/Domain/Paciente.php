@@ -46,7 +46,7 @@ final class Paciente
 
     /**
      * Data e hora do cadastro (ISO 8601, UTC), preenchida pela persistência.
-     * Nula enquanto o paciente ainda não foi gravada.
+     * Nula enquanto o paciente ainda não foi gravado.
      */
     public function criadoEm(): ?string
     {

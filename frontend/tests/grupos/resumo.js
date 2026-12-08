@@ -26,7 +26,7 @@ export function testeResumo() {
   ];
   const resumo = calcularResumo(pacientes, agora);
 
-  afirmarIgual(4, resumo.total, 'total conta todas os pacientes');
+  afirmarIgual(4, resumo.total, 'total conta todos os pacientes');
   casos += 1;
   afirmarIgual(2, resumo.hoje, 'hoje conta só as do dia, ignorando ontem e data nula');
   casos += 1;

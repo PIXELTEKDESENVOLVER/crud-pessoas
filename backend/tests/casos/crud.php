@@ -104,7 +104,7 @@ function testeBuscar(): int
     $ausente = api('GET', '/pacientes/999999');
 
     afirmarIgual(200, $encontrada['status'], 'buscar responde 200');
-    afirmarIgual($dados['nome'], corpo($encontrada)['data']['nome'] ?? '', 'com o paciente certa');
+    afirmarIgual($dados['nome'], corpo($encontrada)['data']['nome'] ?? '', 'com o paciente certo');
     afirmarIgual(404, $ausente['status'], 'id ausente responde 404');
     afirmarIgual('not_found', corpo($ausente)['error']['code'] ?? '', 'com code not_found');
 

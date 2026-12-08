@@ -145,7 +145,7 @@ status=$(status_http -X DELETE "$API_URL/pacientes/$id")
 verificar_status "DELETE /pacientes/$id" '204' "$status"
 
 status=$(status_http -X DELETE "$API_URL/pacientes/$id")
-verificar_status "DELETE /pacientes/$id (já removida)" '404' "$status"
+verificar_status "DELETE /pacientes/$id (já removido)" '404' "$status"
 
 status=$(status_http "$API_URL/pacientes/$id")
 verificar_status "GET /pacientes/$id após exclusão" '404' "$status"

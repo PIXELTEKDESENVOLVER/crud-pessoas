@@ -48,7 +48,7 @@ function contrato(PacienteRepository $repositorio, string $onde, RelogioFixo $re
 
     $lida = $repositorio->buscar((int) $maria->id());
     afirmar(
-        "[$onde] buscar devolve o paciente gravada",
+        "[$onde] buscar devolve o paciente gravado",
         $lida instanceof Paciente && $lida->nome() === 'Maria da Silva',
     );
     $casos++;

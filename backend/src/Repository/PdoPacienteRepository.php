@@ -65,7 +65,7 @@ final class PdoPacienteRepository implements PacienteRepository
 
         $id = (int) $this->pdo->lastInsertId();
 
-        // Relê a linha para devolver o paciente exatamente como ficou gravada.
+        // Relê a linha para devolver o paciente exatamente como ficou gravado.
         return $this->buscar($id) ?? $paciente->comId($id);
     }
 

@@ -51,7 +51,7 @@ function digitoVerificador(string $base): int
 /**
  * CPF válido e inédito: nove dígitos aleatórios + os dois verificadores.
  * Aleatório de propósito — duas pacientes rodando a suíte ao mesmo tempo não
- * disputam o mesmo CPF no UNIQUE nem apagam o paciente uma da outra.
+ * disputam o mesmo CPF no UNIQUE nem apagam o paciente um do outro.
  */
 function cpfNovo(): string
 {
