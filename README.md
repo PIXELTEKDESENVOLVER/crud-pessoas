@@ -17,7 +17,12 @@
 >   injetável, e a ordenação usa `nome_busca` (sem acento), igual nos dois bancos. O mesmo
 >   contrato do repositório passa no SQLite, no dublê em memória e no MySQL.
 > - **Dados de demonstração** (`bin/seed.php`): o sistema já abre com pacientes fictícios, sem
->   duplicar quando reinicia.
+>   duplicar quando reinicia: 40 pacientes com nascimento, telefone e convênio.
+> - **Ficha do paciente** (Etapa 2b): data de nascimento, telefone (com DDD) e convênio
+>   (vazio = Particular). A tabela mostra Idade, Telefone e Convênio; o RG e o nome da mãe
+>   continuam no formulário.
+> - **Busca** (Etapa 2b): `GET /pacientes?busca=` acha por nome **sem acento** ("jose" acha
+>   "José") ou por parte do CPF; na tela, a caixa de busca filtra 300 ms depois da última tecla.
 > - **Suíte HTTP isolada** (`tests/rodarIsolado.php`): sobe uma API própria com banco temporário,
 >   em vez de sujar o banco de demonstração.
 >
@@ -25,7 +30,7 @@
 > lados e foi mantida.
 
 Projeto de estudo que implementa um CRUD completo (**C**reate, **R**ead, **U**pdate, **D**elete) de pacientes
-(`nome`, `cpf`, `rg`, `nome da genitora`).
+(`nome`, `cpf`, `rg`, `nome da genitora`, `data de nascimento`, `telefone`, `convênio`).
 
 O objetivo é **pedagógico**: mostrar, com o mínimo de ferramentas possível, como um frontend e um backend
 separados se comunicam por HTTP/JSON, e como organizar o código em camadas.
@@ -80,6 +85,9 @@ embutido do PHP e um SQLite em `backend/var/clinica.sqlite`.
 > depois de mudar o esquema, rode `docker compose down -v`: os dados são de demonstração.
 > Desde a Etapa 2a a tabela se chama `pacientes`; a tabela `pessoas` de um banco anterior fica
 > esquecida (a API não a lê), e o seed preenche a nova.
+> A Etapa 2b acrescentou colunas (`data_nascimento`, `telefone`, `convenio`): um banco de antes
+> faz o `init-db` parar com instrução. Rode `docker compose down -v` (Docker) ou apague
+> `backend/var/` (local).
 
 Variáveis de ambiente da API:
 
@@ -127,10 +135,10 @@ docker compose logs -f frontend
 │   │   ├── index.php           # front controller (único arquivo acessível)
 │   │   └── .htaccess           # encaminha tudo para index.php
 │   ├── tests/                  # suítes sem PHPUnit, assertivas próprias
-│   │   ├── unidade.php         # runner: 142 casos, sem rede e sem banco em arquivo
+│   │   ├── unidade.php         # runner: 195 casos, sem rede e sem banco em arquivo
 │   │   ├── unidadeMysql.php    # o contrato do repositório contra o MySQL (Docker)
 │   │   ├── rodarIsolado.php    # sobe uma API com banco temporário e roda a suíte HTTP
-│   │   ├── rodar.php           # suíte HTTP: 56 casos
+│   │   ├── rodar.php           # suíte HTTP: 60 casos
 │   │   ├── contrato.php        # 22 promessas de PacienteRepository, rodadas 3×
 │   │   ├── repositorioEmMemoria.php # dublê que prova o contrato sem SQL
 │   │   ├── assertivas.php      # micro-runner (afirmar, afirmarIgual, capturar)
@@ -154,7 +162,7 @@ docker compose logs -f frontend
 │   ├── Dockerfile              # httpd:2.4-alpine
 │   ├── package.json            # só metadados + script de teste (sem dependências)
 │   ├── tests/                  # suíte do navegador, sem npm install
-│   │   ├── rodar.js            # runner: 86 casos (cpf, validação, api, formulário, resumo, navegação, menu)
+│   │   ├── rodar.js            # runner: 121 casos (cpf, validação, api, formulário, resumo, navegação, menu, formatos)
 │   │   ├── assertivas.js       # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── apoio/domFalso.js   # documento falso mínimo para testar o menu sem navegador
 │   │   └── grupos/             # um arquivo por grupo
@@ -204,7 +212,7 @@ inteiro, então as rotas ficam na raiz.
 | Método   | Rota            | Descrição            | Sucesso |
 | -------- | --------------- | -------------------- | ------- |
 | `GET`    | `/health`       | Verificação de saúde | `200`   |
-| `GET`    | `/pacientes`      | Lista pacientes        | `200`   |
+| `GET`    | `/pacientes`      | Lista pacientes (`?busca=` filtra por nome ou CPF) | `200`   |
 | `GET`    | `/pacientes/{id}` | Busca um paciente     | `200`   |
 | `POST`   | `/pacientes`      | Cadastra paciente      | `201`   |
 | `PUT`    | `/pacientes/{id}` | Atualiza paciente      | `200`   |
@@ -217,11 +225,15 @@ inteiro, então as rotas ficam na raiz.
   "nome": "Maria da Silva",
   "cpf": "529.982.247-25",
   "rg": "12.345.678-9",
-  "nome_genitora": "Ana da Silva"
+  "nome_genitora": "Ana da Silva",
+  "data_nascimento": "1990-05-14",
+  "telefone": "(11) 98765-4321",
+  "convenio": "Unimed"
 }
 ```
 
-O CPF pode ser enviado com ou sem máscara: a API guarda apenas os 11 dígitos.
+O CPF pode ser enviado com ou sem máscara: a API guarda apenas os 11 dígitos. O telefone também:
+a API guarda só os dígitos. `convenio` pode ir vazio (paciente particular).
 
 ### Resposta de sucesso
 
@@ -232,12 +244,18 @@ O CPF pode ser enviado com ou sem máscara: a API guarda apenas os 11 dígitos.
     "nome": "Maria da Silva",
     "cpf": "52998224725",
     "rg": "12.345.678-9",
-    "nome_genitora": "Ana da Silva"
+    "nome_genitora": "Ana da Silva",
+    "data_nascimento": "1990-05-14",
+    "telefone": "11987654321",
+    "convenio": "Unimed",
+    "criado_em": "2026-12-07T13:00:00Z"
   }
 }
 ```
 
-A listagem inclui `meta.total`. O `POST` devolve também o cabeçalho `Location: /pacientes/{id}`.
+A listagem inclui `meta.total`. Com `?busca=`, ela traz só quem tem o termo no nome (sem
+diferenciar acento nem maiúscula) ou, se o termo tiver dígitos, no CPF; `%` e `_` são
+procurados literalmente. O `POST` devolve também o cabeçalho `Location: /pacientes/{id}`.
 
 ### Resposta de erro
 
@@ -271,13 +289,15 @@ Os códigos são `validation_error`, `not_found`, `route_not_found`, `method_not
 ```bash
 curl http://localhost:8081/pacientes
 
+curl 'http://localhost:8081/pacientes?busca=jose'
+
 curl -X POST http://localhost:8081/pacientes \
   -H 'Content-Type: application/json' \
-  -d '{"nome":"Maria da Silva","cpf":"529.982.247-25","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}'
+  -d '{"nome":"Maria da Silva","cpf":"529.982.247-25","rg":"12.345.678-9","nome_genitora":"Ana da Silva","data_nascimento":"1990-05-14","telefone":"11987654321","convenio":""}'
 
 curl -X PUT http://localhost:8081/pacientes/1 \
   -H 'Content-Type: application/json' \
-  -d '{"nome":"Maria Santos","cpf":"529.982.247-25","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}'
+  -d '{"nome":"Maria Santos","cpf":"529.982.247-25","rg":"12.345.678-9","nome_genitora":"Ana da Silva","data_nascimento":"1990-05-14","telefone":"11987654321","convenio":"Unimed"}'
 
 curl -X DELETE http://localhost:8081/pacientes/1
 ```
@@ -292,6 +312,9 @@ curl -X DELETE http://localhost:8081/pacientes/1
 | `cpf`           | Obrigatório, 11 dígitos, dígitos verificadores válidos e **único**    |
 | `rg`            | Obrigatório, 4–20 caracteres (letras, números, `.`, `/`, `-`, espaço) |
 | `nome_genitora` | Mesmas regras do `nome`                                              |
+| `data_nascimento` | Obrigatória, `AAAA-MM-DD`, data real, não no futuro e no máximo 130 anos atrás |
+| `telefone`      | Obrigatório, com DDD: 10 ou 11 dígitos (a máscara é ignorada)         |
+| `convenio`      | Opcional, até 60 caracteres; vazio aparece como "Particular"          |
 
 A validação existe **nos dois lados**, de propósito:
 
@@ -356,6 +379,9 @@ CREATE TABLE IF NOT EXISTS pacientes (
     cpf            CHAR(11) NOT NULL,
     rg             VARCHAR(20) NOT NULL,
     nome_genitora  VARCHAR(120) NOT NULL,
+    data_nascimento DATE NOT NULL,
+    telefone       VARCHAR(11) NOT NULL,
+    convenio       VARCHAR(60) NOT NULL DEFAULT '',
     criado_em      VARCHAR(20) NOT NULL,
     atualizado_em  VARCHAR(20) NOT NULL,
     UNIQUE KEY uk_pacientes_cpf (cpf),
@@ -373,10 +399,10 @@ Nenhuma regra de negócio mudou para trocar de banco: o `PacienteService` depend
 ### 7.1 Suítes automatizadas (sem PHPUnit)
 
 ```bash
-docker compose --profile testes run --rm unidade           # 142 casos, sem rede e sem banco em arquivo
+docker compose --profile testes run --rm unidade           # 195 casos, sem rede e sem banco em arquivo
 docker compose --profile testes run --rm unidade-mysql     # o contrato do repositório contra o MySQL
-docker compose --profile testes run --rm testes            # 56 casos HTTP, numa API própria com banco temporário
-docker compose --profile testes run --rm frontend-testes   # 86 casos do navegador, sem instalar nada
+docker compose --profile testes run --rm testes            # 60 casos HTTP, numa API própria com banco temporário
+docker compose --profile testes run --rm frontend-testes   # 121 casos do navegador, sem instalar nada
 ```
 
 Ou direto na máquina, se houver `php` e `node`:
@@ -394,26 +420,26 @@ embutido do PHP com um SQLite temporário e o relógio fixo (`APP_ENV=teste`), r
 | Grupo | Casos | O que prova |
 | ----- | ----: | ----------- |
 | `cpf` | 11 | máscara, dígitos verificadores, sequências repetidas, entradas inválidas |
-| `validação` | 18 | aceita e normaliza; uma mensagem por campo, com o texto exato |
+| `validação` | 36 | aceita e normaliza; uma mensagem por campo, com o texto exato |
 | `resultado` | 5 | `ValidationResult` é imutável e preserva o primeiro erro do campo |
-| `rotas` | 7 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller |
+| `rotas` | 10 | `{id:int}` só casa com número, tipo desconhecido falha cedo, fábrica adia o controller |
 | `serviço` | 19 | CPF único, 404 antes de validar, atualizar sem trocar o próprio CPF |
 | `erros` | 15 | 422/405/404/400/409/500, `fields`, `Allow`, `UNIQUE` de CPF e 23000 que não é CPF |
-| `contrato` | 22 × 3 | as **mesmas** promessas passam no `PdoPacienteRepository` (SQLite e MySQL) e no dublê em memória, incluindo data do relógio, ordenação sem acento e mensagem de CPF duplicado |
+| `contrato` | 35 × 3 | as **mesmas** promessas passam no `PdoPacienteRepository` (SQLite e MySQL) e no dublê em memória, incluindo data do relógio, ordenação sem acento, mensagem de CPF duplicado e busca por nome/CPF |
 | `relógio` | 4 | relógio fixo, fuso da clínica e carimbo em UTC |
 | `nome de busca` | 4 | minúsculas, sem acento, espaços simples |
 | `configuração` | 7 | `DB_DRIVER`, `DB_*`, `RELOGIO_FIXO` só em `APP_ENV=teste`, chaves estrangeiras no SQLite |
-| `esquema` | 3 | idempotente, CPF único, recusa banco antigo com instrução |
-| `semeador` | 5 | seed só no banco vazio, sem duplicar |
+| `esquema` | 4 | idempotente, CPF único, recusa banco antigo com instrução |
+| `semeador` | 10 | seed só no banco vazio, sem duplicar; 40 pacientes válidos |
 
-A suíte HTTP (`rodar.php`) cobre 17 testes: health, listagem, criação (201 + `Location`),
+A suíte HTTP (`rodar.php`) cobre 18 testes: health, listagem, busca por nome sem acento, criação (201 + `Location`),
 422 por campo, CPF repetido, busca, atualização, exclusão (204 e 404 depois), rota inexistente, a rota antiga `/pessoas` (404),
 405 com `Allow`, JSON quebrado, `Content-Type` que não é JSON (415), `Content-Type` com caixa
 diferente (`Application/JSON` é aceito), id não numérico (404 da rota, sem tocar no banco),
 CORS (preflight, origem permitida e origem estranha) e `Content-Type`/`nosniff`. Cada teste cria
 o próprio paciente com um CPF válido e inédito e apaga no fim, então a suíte pode rodar num banco com dados.
 
-O contrato é o motivo de existir o dublê: as duas implementações passam pelos mesmos 22 casos,
+O contrato é o motivo de existir o dublê: as duas implementações passam pelos mesmos 35 casos,
 o que transforma "respeita a interface" em algo verificado, e não apenas afirmado.
 
 A suíte do frontend importa os módulos ES reais (`cpf.js`, `validador.js`, `api.js`,
@@ -481,7 +507,7 @@ exclusão, `404` após exclusão e rota inexistente.
 | --------- | --------------------------------------------------------- |
 | **SRP**   | `Controller` (HTTP ↔ serviço), `Service` (regras), `Repository` (SQL), `Http/ErrorHandler` (exceções → JSON), `Http/PacientePresenter` (entidade → contrato), `Routes` (tabela de rotas); no frontend, `ui/formulario.js`, `ui/tabela.js` e `ui/mensagens.js` |
 | **OCP**   | `Router::map()` aceita qualquer verbo (novo verbo não exige editar o roteador); hierarquia de `Exception` extensível; `PacienteRepository` aceita novas implementações |
-| **LSP**   | `PacienteRepository` tem duas implementações — `PdoPacienteRepository` e o dublê `PacienteRepositoryEmMemoria` — que passam no mesmo `tests/contrato.php` (22 casos cada, incluindo ordenação e CPF único); `MethodNotAllowedException` só acrescenta dados ao contrato de `HttpException` |
+| **LSP**   | `PacienteRepository` tem duas implementações — `PdoPacienteRepository` e o dublê `PacienteRepositoryEmMemoria` — que passam no mesmo `tests/contrato.php` (35 casos cada, incluindo ordenação e CPF único); `MethodNotAllowedException` só acrescenta dados ao contrato de `HttpException` |
 | **ISP**   | `PacienteValidatorInterface` expõe só `validar()`; `PacienteRepository` expõe só as operações usadas pelo serviço — o dublê de teste implementa a interface inteira em ~80 linhas, sem stub vazio |
 | **DIP**   | `Service` depende de `PacienteValidatorInterface` + `PacienteRepository`; `Cors` apenas **devolve** cabeçalhos (quem escreve é o `ResponseEmitter`); no frontend, `criarPacientesApi({ baseUrl, fetchImpl })` permite injetar o `fetch` |
 

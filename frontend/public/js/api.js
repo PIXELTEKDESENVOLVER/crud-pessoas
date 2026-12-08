@@ -82,7 +82,11 @@ export function criarPacientesApi({
   }
 
   return {
-    listar: async () => (await request('/pacientes')).data,
+    listar: async (busca = '') => {
+      const termo = String(busca).trim();
+
+      return (await request(termo === '' ? '/pacientes' : `/pacientes?busca=${encodeURIComponent(termo)}`)).data;
+    },
 
     buscar: async (id) => (await request(`/pacientes/${id}`)).data,
 

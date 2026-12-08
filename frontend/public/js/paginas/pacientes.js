@@ -11,6 +11,11 @@ import { iniciarPagina } from './comum.js';
  */
 let enviando = false;
 
+/** Termo da busca em vigor: recarregar depois de salvar ou excluir mantém o filtro. */
+let buscaAtual = '';
+let temporizadorDaBusca = null;
+const ESPERA_DA_BUSCA_MS = 300;
+
 function tratarErro(erro, mensagemPadrao) {
   if (erro instanceof ApiError) {
     ui.mostrarErros(erro.fields);
@@ -26,10 +31,10 @@ async function carregarPacientes() {
   ui.exibirCarregando();
 
   try {
-    const pacientes = await pacientesApi.listar();
-    ui.renderizarTabela(pacientes, { aoEditar: iniciarEdicao, aoRemover: excluirPaciente });
+    const pacientes = await pacientesApi.listar(buscaAtual);
+    ui.renderizarTabela(pacientes, { aoEditar: iniciarEdicao, aoRemover: excluirPaciente }, buscaAtual);
   } catch (erro) {
-    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPaciente });
+    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPaciente }, buscaAtual);
     tratarErro(erro, 'Não foi possível carregar os cadastros.');
   }
 }
@@ -106,6 +111,19 @@ async function excluirPaciente(paciente) {
   }
 }
 
+/** Busca só 300 ms depois da última tecla, para não disparar uma requisição por letra. */
+function configurarBusca() {
+  const campo = document.querySelector('#busca');
+
+  campo.addEventListener('input', () => {
+    clearTimeout(temporizadorDaBusca);
+    temporizadorDaBusca = setTimeout(() => {
+      buscaAtual = campo.value.trim();
+      carregarPacientes();
+    }, ESPERA_DA_BUSCA_MS);
+  });
+}
+
 function iniciar() {
   iniciarPagina();
   ui.aoSubmeter(salvar);
@@ -114,6 +132,7 @@ function iniciar() {
     ui.exibirMensagem('Edição cancelada.', 'info');
   });
   ui.configurarEventosDeFormulario();
+  configurarBusca();
   carregarPacientes();
 }
 

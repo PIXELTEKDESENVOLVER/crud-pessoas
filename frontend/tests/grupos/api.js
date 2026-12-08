@@ -33,6 +33,23 @@ export async function testeApi() {
   afirmarIgual([{ id: 1, nome: 'Maria' }], await lista.listar(), 'listar devolve o array de data');
   casos += 1;
 
+  // Etapa 2b: a busca vai na query string, codificada; vazia não vai.
+  const urls = [];
+  const busca = apiCom(async (url) => {
+    urls.push(url);
+
+    return resposta({ data: [] });
+  });
+  await busca.listar('josé');
+  await busca.listar('');
+  await busca.listar();
+  afirmarIgual(
+    [`${BASE}/pacientes?busca=jos%C3%A9`, `${BASE}/pacientes`, `${BASE}/pacientes`],
+    urls,
+    'listar(busca) codifica o termo; sem termo, sem query string',
+  );
+  casos += 1;
+
   const detalhe = apiCom(async () => resposta({ data: { id: 7, nome: 'Ana' } }));
   afirmarIgual({ id: 7, nome: 'Ana' }, await detalhe.buscar(7), 'buscar devolve o objeto de data');
   casos += 1;
