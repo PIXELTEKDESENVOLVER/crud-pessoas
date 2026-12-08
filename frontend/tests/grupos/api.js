@@ -1,4 +1,4 @@
-import { ApiError, criarConsultasApi, criarEspecialidadesApi, criarMedicosApi, criarPacientesApi } from '../../public/js/api.js';
+import { ApiError, criarConsultasApi, mensagemDoCampo, criarEspecialidadesApi, criarMedicosApi, criarPacientesApi } from '../../public/js/api.js';
 import { afirmar, afirmarContem, afirmarIgual, capturar } from '../assertivas.js';
 
 const BASE = 'http://api.teste';
@@ -182,6 +182,14 @@ export async function testeApi() {
   casos += 1;
   afirmarContem('Não foi possível conectar', offline.message, 'com uma mensagem acionável');
   casos += 1;
+
+  // 422 do PATCH de status: a explicação vem em fields.status, a message é genérica.
+  const transicao = new ApiError('Existem campos inválidos na requisição.', 422, {
+    status: 'Uma consulta "cancelada" não pode passar para "confirmada".',
+  });
+  afirmarIgual('Uma consulta "cancelada" não pode passar para "confirmada".', mensagemDoCampo(transicao, 'status'), 'mensagemDoCampo prefere o erro do campo');
+  afirmarIgual('A consulta foi alterada por outra pessoa.', mensagemDoCampo(new ApiError('A consulta foi alterada por outra pessoa.', 409), 'status'), 'sem erro no campo, usa a message');
+  casos += 2;
 
   return casos;
 }

@@ -12,6 +12,11 @@ export class ApiError extends Error {
   }
 }
 
+/** A explicação de um campo, quando a API mandou uma; senão a mensagem geral do erro. */
+export function mensagemDoCampo(erro, campo) {
+  return erro.fields?.[campo] ?? erro.message;
+}
+
 async function lerJson(response) {
   try {
     return await response.json();

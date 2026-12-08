@@ -1,4 +1,4 @@
-import { ApiError, consultasApi, medicosApi, pacientesApi } from '../api.js';
+import { ApiError, consultasApi, medicosApi, mensagemDoCampo, pacientesApi } from '../api.js';
 import { formatarHora } from '../formatos.js';
 import { dataLocalISO, horariosDoDia } from '../horarios.js';
 import * as ui from '../ui/agenda.js';
@@ -54,8 +54,8 @@ async function mudarStatus(consulta, novoStatus) {
     await consultasApi.mudarStatus(consulta.id, novoStatus);
     exibirMensagem(`Consulta de ${consulta.paciente.nome} às ${hora} atualizada.`, 'sucesso');
   } catch (erro) {
-    // 409 status_alterado: outra pessoa mudou antes; a lista recarregada mostra o estado real.
-    exibirMensagem(erro instanceof ApiError ? erro.message : 'Não foi possível mudar o status.', 'erro');
+    // 422 traz o motivo em fields.status (tela desatualizada, relógio); 409 status_alterado vem na message.
+    exibirMensagem(erro instanceof ApiError ? mensagemDoCampo(erro, 'status') : 'Não foi possível mudar o status.', 'erro');
   }
 
   await carregarAgenda();

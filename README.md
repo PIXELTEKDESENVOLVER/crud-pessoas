@@ -175,7 +175,7 @@ docker compose logs -f frontend
 │   ├── Dockerfile              # httpd:2.4-alpine
 │   ├── package.json            # só metadados + script de teste (sem dependências)
 │   ├── tests/                  # suíte do navegador, sem npm install
-│   │   ├── rodar.js            # runner: 183 casos (cpf, validação, api, formulário, resumo, navegação, menu, formatos, última resposta, validação de médico, horários, validação de consulta)
+│   │   ├── rodar.js            # runner: 185 casos (cpf, validação, api, formulário, resumo, navegação, menu, formatos, última resposta, validação de médico, horários, validação de consulta)
 │   │   ├── assertivas.js       # micro-runner (afirmar, afirmarIgual, capturar)
 │   │   ├── apoio/domFalso.js   # documento falso mínimo para testar o menu sem navegador
 │   │   └── grupos/             # um arquivo por grupo
@@ -538,7 +538,7 @@ Nenhuma regra de negócio mudou para trocar de banco: o `PacienteService` depend
 docker compose --profile testes run --rm unidade           # 465 casos, sem rede e sem banco em arquivo
 docker compose --profile testes run --rm unidade-mysql     # 89 casos: os contratos de paciente, médico e consulta contra o MySQL
 docker compose --profile testes run --rm testes            # 98 casos HTTP, numa API própria com banco temporário
-docker compose --profile testes run --rm frontend-testes   # 183 casos do navegador, sem instalar nada
+docker compose --profile testes run --rm frontend-testes   # 185 casos do navegador, sem instalar nada
 ```
 
 Ou direto na máquina, se houver `php` e `node`:
