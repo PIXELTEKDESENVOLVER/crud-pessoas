@@ -43,6 +43,7 @@ $testes = [
     'nome de busca' => 'testeNomeBusca',
     'configuração' => 'testeConfiguracao',
     'esquema' => 'testeEsquema',
+    'semeador' => 'testeSemeador',
     'cpf' => 'testeCpf',
     'validação' => 'testeValidacao',
     'resultado' => 'testeResultado',
