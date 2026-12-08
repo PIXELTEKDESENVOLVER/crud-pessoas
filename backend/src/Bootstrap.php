@@ -60,8 +60,8 @@ final class Bootstrap
 
     private function pessoaService(): PessoaService
     {
-        $pdo = Connection::create(Config::dbPath());
+        $repositorio = new PdoPessoaRepository(Connection::create(Config::banco()), Config::relogio());
 
-        return new PessoaService(new PdoPessoaRepository($pdo), new PessoaValidator());
+        return new PessoaService($repositorio, new PessoaValidator());
     }
 }

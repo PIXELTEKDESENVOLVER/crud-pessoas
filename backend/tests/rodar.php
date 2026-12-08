@@ -5,10 +5,12 @@ declare(strict_types=1);
 /**
  * Suíte HTTP: o contrato visto de fora, como o frontend vê.
  *
- *   php backend/tests/rodar.php
- *   docker compose --profile testes run --rm testes
+ *   php backend/tests/rodarIsolado.php         (recomendado)
+ *   APP_URL=http://localhost:8081 php backend/tests/rodar.php
  *
- * Roda contra o container já no ar (APP_URL) e contra o banco de verdade.
+ * Caminho normal: php backend/tests/rodarIsolado.php, que sobe uma API com
+ * banco temporário e roda esta suíte contra ela. Rodar este arquivo direto
+ * (APP_URL) usa o banco da API apontada; evite o banco de demonstração.
  * Os casos ficam em casos/crud.php e casos/protocolo.php; o apoio (pedido,
  * CPF novo, pessoa descartável) em apoioHttp.php.
  */

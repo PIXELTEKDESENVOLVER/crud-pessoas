@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/src/autoload.php';
 
+use App\Domain\NomeBusca;
 use App\Domain\Pessoa;
 use App\Repository\PessoaRepository;
+use App\Tempo\Relogio;
+use App\Tempo\RelogioDoSistema;
 
 /**
  * A segunda implementação de PessoaRepository: a mesma coleção, sem SQL.
  *
  * Vive junto dos testes porque é um dublê, e existe para provar que as seis
- * promessas da interface não dependem do banco (cap. 9, LSP). As duas coisas
- * que copiamos do SQLite são as que a interface já promete: todos() ordena por
- * nome sem diferenciar maiúsculas (id como desempate) e cpf é único. Sem isso
+ * promessas da interface não dependem do banco (cap. 9, LSP). O que copiamos
+ * do banco é o que a interface já promete: todos() ordena por nome sem
+ * diferenciar maiúsculas nem acentos (id como desempate), cpf é único e a
+ * data de cadastro vem do relógio. Sem isso
  * o dublê seria mais permissivo que o original, e um dublê permissivo esconde
  * falha em vez de revelar.
  */
@@ -24,12 +28,16 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
 
     private int $proximoId = 1;
 
+    public function __construct(private readonly Relogio $relogio)
+    {
+    }
+
     public function todos(): array
     {
         $pessoas = array_values($this->pessoas);
 
         usort($pessoas, static function (Pessoa $a, Pessoa $b): int {
-            $porNome = strcasecmp($a->nome(), $b->nome());
+            $porNome = strcmp(NomeBusca::de($a->nome()), NomeBusca::de($b->nome()));
 
             return $porNome !== 0 ? $porNome : (int) $a->id() <=> (int) $b->id();
         });
@@ -57,14 +65,14 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
     {
         $this->recusarCpfRepetido($pessoa->cpf()->digitos());
 
-        // Como o DEFAULT do esquema: o repositório carimba a data de cadastro.
+        // Como o PdoPessoaRepository: a data de cadastro vem do relógio.
         $gravada = new Pessoa(
             $this->proximoId++,
             $pessoa->nome(),
             $pessoa->cpf(),
             $pessoa->rg(),
             $pessoa->nomeGenitora(),
-            gmdate('Y-m-d\TH:i:s\Z'),
+            RelogioDoSistema::carimboUtc($this->relogio->agora()),
         );
         $this->pessoas[(int) $gravada->id()] = $gravada;
 

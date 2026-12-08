@@ -5,21 +5,31 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Domain\Cpf;
+use App\Domain\NomeBusca;
 use App\Domain\Pessoa;
+use App\Tempo\Relogio;
+use App\Tempo\RelogioDoSistema;
 use PDO;
 
+/**
+ * Persistência de pessoas com PDO. O SQL aqui é portátil (SQLite e MySQL):
+ * a ordenação usa nome_busca, normalizado no PHP, e as datas vêm do relógio,
+ * nunca de função de data do banco.
+ */
 final class PdoPessoaRepository implements PessoaRepository
 {
     private const COLUMNS = 'id, nome, cpf, rg, nome_genitora, criado_em';
 
-    public function __construct(private readonly PDO $pdo)
-    {
+    public function __construct(
+        private readonly PDO $pdo,
+        private readonly Relogio $relogio,
+    ) {
     }
 
     public function todos(): array
     {
         $statement = $this->pdo->query(
-            'SELECT ' . self::COLUMNS . ' FROM pessoas ORDER BY nome COLLATE NOCASE, id',
+            'SELECT ' . self::COLUMNS . ' FROM pessoas ORDER BY nome_busca, id',
         );
 
         return array_map([$this, 'hydrate'], $statement->fetchAll());
@@ -46,14 +56,16 @@ final class PdoPessoaRepository implements PessoaRepository
     public function criar(Pessoa $pessoa): Pessoa
     {
         $statement = $this->pdo->prepare(
-            'INSERT INTO pessoas (nome, cpf, rg, nome_genitora) VALUES (:nome, :cpf, :rg, :nome_genitora)',
+            'INSERT INTO pessoas (nome, nome_busca, cpf, rg, nome_genitora, criado_em, atualizado_em)
+             VALUES (:nome, :nome_busca, :cpf, :rg, :nome_genitora, :criado_em, :atualizado_em)',
         );
 
-        $statement->execute($this->toParameters($pessoa));
+        $agora = $this->carimbo();
+        $statement->execute($this->toParameters($pessoa) + ['criado_em' => $agora, 'atualizado_em' => $agora]);
 
         $id = (int) $this->pdo->lastInsertId();
 
-        // Relê a linha para devolver também o que o banco preencheu (criado_em).
+        // Relê a linha para devolver a pessoa exatamente como ficou gravada.
         return $this->buscar($id) ?? $pessoa->comId($id);
     }
 
@@ -62,14 +74,17 @@ final class PdoPessoaRepository implements PessoaRepository
         $statement = $this->pdo->prepare(
             'UPDATE pessoas
                 SET nome = :nome,
+                    nome_busca = :nome_busca,
                     cpf = :cpf,
                     rg = :rg,
                     nome_genitora = :nome_genitora,
-                    atualizado_em = strftime(\'%Y-%m-%dT%H:%M:%SZ\', \'now\')
+                    atualizado_em = :atualizado_em
               WHERE id = :id',
         );
 
-        $statement->execute($this->toParameters($pessoa) + ['id' => $pessoa->id()]);
+        $statement->execute(
+            $this->toParameters($pessoa) + ['atualizado_em' => $this->carimbo(), 'id' => $pessoa->id()],
+        );
 
         return $statement->rowCount() > 0;
     }
@@ -82,6 +97,11 @@ final class PdoPessoaRepository implements PessoaRepository
         return $statement->rowCount() > 0;
     }
 
+    private function carimbo(): string
+    {
+        return RelogioDoSistema::carimboUtc($this->relogio->agora());
+    }
+
     /**
      * @return array<string, string>
      */
@@ -89,6 +109,7 @@ final class PdoPessoaRepository implements PessoaRepository
     {
         return [
             'nome' => $pessoa->nome(),
+            'nome_busca' => NomeBusca::de($pessoa->nome()),
             'cpf' => $pessoa->cpf()->digitos(),
             'rg' => $pessoa->rg(),
             'nome_genitora' => $pessoa->nomeGenitora(),

@@ -1,17 +1,27 @@
 #!/bin/sh
 set -eu
 
-DB_PATH="${DB_PATH:-/var/lib/crud-pessoas/pessoas.sqlite}"
-DB_DIR="$(dirname "$DB_PATH")"
+# Banco escolhido por DB_DRIVER: sqlite (arquivo) ou mysql (serviço db do compose).
+DB_DRIVER="${DB_DRIVER:-sqlite}"
 
-mkdir -p "$DB_DIR"
-touch "$DB_PATH"
-chown -R www-data:www-data "$DB_DIR"
+if [ "$DB_DRIVER" = "sqlite" ]; then
+    DB_PATH="${DB_PATH:-/var/lib/crud-pessoas/clinica.sqlite}"
+    export DB_PATH
+    DB_DIR="$(dirname "$DB_PATH")"
 
-# Cria as tabelas caso ainda não existam (idempotente).
+    mkdir -p "$DB_DIR"
+    touch "$DB_PATH"
+fi
+
+# Cria as tabelas caso ainda não existam (idempotente; no MySQL espera o banco subir).
 php /var/www/html/bin/init-db.php
 
-# O Apache roda como www-data, então garante escrita no arquivo do SQLite.
-chown -R www-data:www-data "$DB_DIR"
+# Dados de demonstração, só quando o banco está vazio. SEED=0 desliga.
+php /var/www/html/bin/seed.php
+
+if [ "$DB_DRIVER" = "sqlite" ]; then
+    # O Apache roda como www-data, então garante escrita no arquivo do SQLite.
+    chown -R www-data:www-data "$DB_DIR"
+fi
 
 exec docker-php-entrypoint apache2-foreground

@@ -24,19 +24,26 @@ foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {
 /** SQLite em memória com o mesmo esquema do container: contrato sem arquivo. */
 function bancoEmMemoria(): PDO
 {
-    $pdo = new PDO('sqlite::memory:', null, null, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
-
-    $esquema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-    afirmar('database/schema.sql precisa existir', $esquema !== false);
-    $pdo->exec($esquema);
+    $pdo = App\Database\Connection::create(App\Database\ConfiguracaoBanco::sqlite(':memory:'));
+    App\Database\Esquema::aplicar($pdo, 'sqlite');
 
     return $pdo;
 }
 
+/** O mesmo instante em todos os testes de unidade: 07/12/2026, 10h em São Paulo. */
+function relogioDeTeste(): App\Tempo\RelogioFixo
+{
+    return new App\Tempo\RelogioFixo(
+        new DateTimeImmutable('2026-12-07 10:00:00', new DateTimeZone(App\Tempo\RelogioDoSistema::FUSO)),
+    );
+}
+
 $testes = [
+    'relógio' => 'testeRelogio',
+    'nome de busca' => 'testeNomeBusca',
+    'configuração' => 'testeConfiguracao',
+    'esquema' => 'testeEsquema',
+    'semeador' => 'testeSemeador',
     'cpf' => 'testeCpf',
     'validação' => 'testeValidacao',
     'resultado' => 'testeResultado',
@@ -44,8 +51,9 @@ $testes = [
     'serviço' => 'testeServico',
     'erros' => 'testeErros',
     'contrato: SQLite' => static fn (): int
-        => contrato(new App\Repository\PdoPessoaRepository(bancoEmMemoria()), 'sqlite'),
-    'contrato: memória' => static fn (): int => contrato(new PessoaRepositoryEmMemoria(), 'memória'),
+        => contrato(new App\Repository\PdoPessoaRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite', relogioDeTeste()),
+    'contrato: memória' => static fn (): int
+        => contrato(new PessoaRepositoryEmMemoria(relogioDeTeste()), 'memória', relogioDeTeste()),
 ];
 
 $inicio = hrtime(true);

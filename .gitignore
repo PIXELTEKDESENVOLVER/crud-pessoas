@@ -14,3 +14,6 @@ Thumbs.db
 # Livro: saída do build. Só o PDF final é versionado.
 livro/build/*
 !livro/build/livro.pdf
+
+# Espaço de trabalho dos planos (superpowers)
+.superpowers/
