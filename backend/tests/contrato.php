@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Domain\Cpf;
 use App\Domain\Pessoa;
 use App\Repository\PessoaRepository;
+use App\Tempo\RelogioDoSistema;
+use App\Tempo\RelogioFixo;
 
 /**
  * O contrato de PessoaRepository, escrito uma vez e rodado contra as duas
@@ -14,8 +16,11 @@ use App\Repository\PessoaRepository;
  * não prova nada: quando um caso falha, a mensagem diz qual lado quebrou.
  * O contrato é o da interface, não o do SQLite — por isso nada aqui fala de
  * INSERT, lastInsertId ou rowCount.
+ *
+ * $relogio é o mesmo injetado no repositório: a data de cadastro tem de ser
+ * exatamente a dele, e não "alguma data parecida".
  */
-function contrato(PessoaRepository $repositorio, string $onde): int
+function contrato(PessoaRepository $repositorio, string $onde, RelogioFixo $relogio): int
 {
     $casos = 0;
 
@@ -34,10 +39,10 @@ function contrato(PessoaRepository $repositorio, string $onde): int
         "[$onde] criar devolve os quatro campos inteiros",
     );
     $casos++;
-    afirmar(
-        "[$onde] criar devolve a data de cadastro em ISO 8601 (UTC)",
-        preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', (string) $maria->criadoEm()) === 1,
-        'recebi ' . var_export($maria->criadoEm(), true),
+    afirmarIgual(
+        RelogioDoSistema::carimboUtc($relogio->agora()),
+        $maria->criadoEm(),
+        "[$onde] criar grava a data de cadastro do relógio, em UTC",
     );
     $casos++;
 
@@ -60,11 +65,13 @@ function contrato(PessoaRepository $repositorio, string $onde): int
 
     $repositorio->criar(new Pessoa(null, 'Zeca Prado', new Cpf('52998224725'), 'SP-1', 'Rita Prado'));
     $repositorio->criar(new Pessoa(null, 'ana Clara', new Cpf('12345678909'), 'RJ-2', 'Bia Clara'));
+    $repositorio->criar(new Pessoa(null, 'Érica Melo', new Cpf('74682489070'), 'BA-3', 'Lia Melo'));
+    $repositorio->criar(new Pessoa(null, 'Álvaro Reis', new Cpf('98765432100'), 'PE-4', 'Rosa Reis'));
 
     afirmarIgual(
-        ['ana Clara', 'Maria da Silva', 'Zeca Prado'],
+        ['Álvaro Reis', 'ana Clara', 'Érica Melo', 'Maria da Silva', 'Zeca Prado'],
         array_map(static fn (Pessoa $pessoa): string => $pessoa->nome(), $repositorio->todos()),
-        "[$onde] todos ordena por nome sem diferenciar maiúsculas",
+        "[$onde] todos ordena por nome sem diferenciar maiúsculas nem acentos",
     );
     $casos++;
     afirmar("[$onde] todos devolve Pessoa, não array", $repositorio->todos()[0] instanceof Pessoa);
@@ -90,7 +97,7 @@ function contrato(PessoaRepository $repositorio, string $onde): int
         new Pessoa(99, 'Fantasma', new Cpf('39053344705'), 'X-1', 'Y'),
     ), "[$onde] atualizar de id ausente devolve false");
     $casos++;
-    afirmarIgual(3, count($repositorio->todos()), "[$onde] e atualizar de id ausente não cria ninguém");
+    afirmarIgual(5, count($repositorio->todos()), "[$onde] e atualizar de id ausente não cria ninguém");
     $casos++;
 
     afirmarIgual(true, $repositorio->remover((int) $maria->id()), "[$onde] remover de id existente devolve true");

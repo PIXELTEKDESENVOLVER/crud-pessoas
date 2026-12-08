@@ -30,6 +30,14 @@ function bancoEmMemoria(): PDO
     return $pdo;
 }
 
+/** O mesmo instante em todos os testes de unidade: 07/12/2026, 10h em São Paulo. */
+function relogioDeTeste(): App\Tempo\RelogioFixo
+{
+    return new App\Tempo\RelogioFixo(
+        new DateTimeImmutable('2026-12-07 10:00:00', new DateTimeZone(App\Tempo\RelogioDoSistema::FUSO)),
+    );
+}
+
 $testes = [
     'relógio' => 'testeRelogio',
     'nome de busca' => 'testeNomeBusca',
@@ -42,8 +50,9 @@ $testes = [
     'serviço' => 'testeServico',
     'erros' => 'testeErros',
     'contrato: SQLite' => static fn (): int
-        => contrato(new App\Repository\PdoPessoaRepository(bancoEmMemoria()), 'sqlite'),
-    'contrato: memória' => static fn (): int => contrato(new PessoaRepositoryEmMemoria(), 'memória'),
+        => contrato(new App\Repository\PdoPessoaRepository(bancoEmMemoria(), relogioDeTeste()), 'sqlite', relogioDeTeste()),
+    'contrato: memória' => static fn (): int
+        => contrato(new PessoaRepositoryEmMemoria(relogioDeTeste()), 'memória', relogioDeTeste()),
 ];
 
 $inicio = hrtime(true);

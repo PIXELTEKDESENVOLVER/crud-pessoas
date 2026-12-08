@@ -61,9 +61,9 @@ function testeErros(): int
     $conflito = null;
 
     try {
-        (new PdoPessoaRepository($pdo = bancoEmMemoria()))
+        (new PdoPessoaRepository($pdo = bancoEmMemoria(), relogioDeTeste()))
             ->criar(new Pessoa(null, 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima'));
-        (new PdoPessoaRepository($pdo))
+        (new PdoPessoaRepository($pdo, relogioDeTeste()))
             ->criar(new Pessoa(null, 'Outra Pessoa', new Cpf('11144477735'), 'MG-1', 'Ana'));
         afirmar('o UNIQUE do schema deveria recusar o CPF repetido', false);
     } catch (PDOException $recusado) {

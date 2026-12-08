@@ -14,7 +14,7 @@ use App\Service\PessoaService;
  */
 function servicoDeTeste(): array
 {
-    $repositorio = new PessoaRepositoryEmMemoria();
+    $repositorio = new PessoaRepositoryEmMemoria(relogioDeTeste());
 
     return [$repositorio, new PessoaService($repositorio, new PessoaValidator())];
 }
