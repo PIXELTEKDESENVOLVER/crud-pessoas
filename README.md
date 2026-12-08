@@ -9,6 +9,8 @@
 >   muda na edição.
 > - **Testes novos**: 2 casos de contrato do repositório (rodados no SQLite e no dublê em memória) e
 >   8 casos do cálculo do painel (`frontend/tests/grupos/resumo.js`).
+> - **Menu lateral e uma página por tela** (Etapa 1b): Painel, Agenda, Pacientes e Médicos;
+>   no celular o menu vira barra no topo. Agenda e Médicos ainda estão "em construção".
 > - **Rodar sem Docker** no Windows: `.\iniciar.ps1` (usa o servidor embutido do PHP).
 > - **Dois bancos, o mesmo código** (Etapa 1a): MySQL 8.4 no Docker e SQLite local e nos testes,
 >   escolhidos por `DB_DRIVER`. O SQL ficou portátil: as datas são geradas no PHP por um relógio
@@ -150,14 +152,19 @@ docker compose logs -f frontend
 │   ├── Dockerfile              # httpd:2.4-alpine
 │   ├── package.json            # só metadados + script de teste (sem dependências)
 │   ├── tests/                  # suíte do navegador, sem npm install
-│   │   ├── rodar.js            # runner: 64 casos (cpf, validação, api, formulário, resumo)
+│   │   ├── rodar.js            # runner: 86 casos (cpf, validação, api, formulário, resumo, navegação, menu)
 │   │   ├── assertivas.js       # micro-runner (afirmar, afirmarIgual, capturar)
-│   │   └── grupos/             # cpf, validação, api, formulário
+│   │   ├── apoio/domFalso.js   # documento falso mínimo para testar o menu sem navegador
+│   │   └── grupos/             # um arquivo por grupo
 │   └── public/
-│       ├── index.html
+│       ├── index.html          # Painel (cards de resumo)
+│       ├── pacientes.html      # cadastro de pacientes
+│       ├── agenda.html         # em construção
+│       ├── medicos.html        # em construção
 │       ├── css/style.css
 │       └── js/
 │           ├── config.js       # endereço da API
+│           ├── navegacao.js    # lista de páginas e qual está aberta (puro)
 │           ├── api.js          # cliente HTTP (fetch injetável)
 │           ├── cpf.js          # máscara e validação de CPF
 │           ├── validador.js    # validação dos campos no navegador
@@ -165,8 +172,10 @@ docker compose logs -f frontend
 │           ├── ui/
 │           │   ├── formulario.js  # campos, erros e eventos
 │           │   ├── tabela.js      # listagem, carregamento e ações
-│           │   └── mensagens.js   # feedback ao usuário
-│           └── app.js          # orquestração dos eventos
+│           │   ├── mensagens.js   # feedback ao usuário
+│           │   ├── painel.js      # cards de resumo
+│           │   └── menu.js        # menu lateral (createElement, sem innerHTML)
+│           └── paginas/        # um script por página: comum, painel, pacientes, agenda, medicos
 └── scripts/smoke-test.sh       # teste de fumaça do CRUD com curl
 ```
 
@@ -365,7 +374,7 @@ Nenhuma regra de negócio mudou para trocar de banco: o `PessoaService` depende 
 docker compose --profile testes run --rm unidade           # 142 casos, sem rede e sem banco em arquivo
 docker compose --profile testes run --rm unidade-mysql     # o contrato do repositório contra o MySQL
 docker compose --profile testes run --rm testes            # 54 casos HTTP, numa API própria com banco temporário
-docker compose --profile testes run --rm frontend-testes   # 64 casos do navegador, sem instalar nada
+docker compose --profile testes run --rm frontend-testes   # 86 casos do navegador, sem instalar nada
 ```
 
 Ou direto na máquina, se houver `php` e `node`:
@@ -408,8 +417,9 @@ o que transforma "respeita a interface" em algo verificado, e não apenas afirma
 A suíte do frontend importa os módulos ES reais (`cpf.js`, `validador.js`, `api.js`,
 `ui/formulario.js`) no Node, sem DOM e sem rede: `fetch` é injetado e a máscara recebe um objeto
 com `value`/`selectionStart`. Cobre CPF, validação campo a campo, o cliente HTTP (erro da API,
-2xx sem JSON, 204, queda de rede) e a máscara preservando o cursor. A orquestração de `app.js`
-e o DOM não são exercitados automaticamente — ficam no checklist manual abaixo.
+2xx sem JSON, 204, queda de rede) e a máscara preservando o cursor. O menu é testado
+com um documento falso (`tests/apoio/domFalso.js`) cujo `innerHTML` lança erro. A orquestração
+de `paginas/*.js` e o resto do DOM não são exercitados automaticamente — ficam no checklist manual abaixo.
 
 ### 7.2 Teste de fumaça
 
@@ -425,7 +435,8 @@ exclusão, `404` após exclusão e rota inexistente.
 
 ### 7.3 Checklist manual
 
-1. cadastrar uma pessoa válida → aparece na tabela;
+0. clicar em cada item do menu → abre a página certa, com o item marcado; no celular o menu fica no topo;
+1. em Pacientes, cadastrar uma pessoa válida → aparece na tabela;
 2. tentar CPF repetido → mensagem no campo CPF;
 3. editar → formulário entra em modo edição e salva com `PUT`;
 4. excluir → confirmação e remoção da tabela;

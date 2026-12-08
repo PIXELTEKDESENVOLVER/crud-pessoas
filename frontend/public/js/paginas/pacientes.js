@@ -1,6 +1,7 @@
-import { ApiError, pessoasApi } from './api.js';
-import { validarPessoa } from './validador.js';
-import * as ui from './ui.js';
+import { ApiError, pessoasApi } from '../api.js';
+import { validarPessoa } from '../validador.js';
+import * as ui from '../ui.js';
+import { iniciarPagina } from './comum.js';
 
 /**
  * Trava de envio: a validação roda no cliente, mas o envio é assíncrono,
@@ -23,15 +24,12 @@ function tratarErro(erro, mensagemPadrao) {
 
 async function carregarPessoas() {
   ui.exibirCarregando();
-  ui.exibirPainelCarregando();
 
   try {
     const pessoas = await pessoasApi.listar();
     ui.renderizarTabela(pessoas, { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
-    ui.renderizarPainel(pessoas);
   } catch (erro) {
     ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
-    ui.renderizarPainel([]);
     tratarErro(erro, 'Não foi possível carregar os cadastros.');
   }
 }
@@ -109,6 +107,7 @@ async function excluirPessoa(pessoa) {
 }
 
 function iniciar() {
+  iniciarPagina();
   ui.aoSubmeter(salvar);
   ui.aoCancelarEdicao(() => {
     ui.limparFormulario();

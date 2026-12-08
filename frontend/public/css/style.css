@@ -92,7 +92,102 @@ body {
   margin: 0 auto 3rem;
   padding: 0 1.5rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
+}
+
+/* ---------- Layout com menu lateral ---------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.layout-conteudo {
+  min-width: 0;
+}
+
+.menu {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 1.5rem 0.9rem;
+  border-right: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+}
+
+.menu-marca {
+  display: block;
+  margin: 0 0.6rem 1.5rem;
+  color: var(--cor-texto);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.menu-lista {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-link {
+  display: block;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.menu-link:hover {
+  background: var(--cor-superficie-alta);
+  color: var(--cor-texto);
+}
+
+.menu-link--atual {
+  background: var(--cor-info-fundo);
+  color: var(--cor-info-texto);
+  font-weight: 600;
+}
+
+.menu-link:focus-visible,
+.menu-marca:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+.em-construcao p {
+  margin: 0;
+  color: var(--cor-texto-suave);
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu {
+    position: static;
+    height: auto;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--cor-borda);
+    overflow-x: auto;
+  }
+
+  .menu-marca {
+    margin: 0;
+  }
+
+  .menu-lista {
+    display: flex;
+  }
 }
 
 /* ---------- Painel (cards com números) ---------- */

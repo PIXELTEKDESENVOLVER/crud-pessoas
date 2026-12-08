@@ -55,6 +55,18 @@ verificar_status 'GET /health' '200' "$status"
 echo "== 2. Frontend servido pelo Apache =="
 status=$(status_http "$FRONTEND_URL/")
 verificar_status 'GET / (frontend)' '200' "$status"
+for pagina in agenda.html pacientes.html medicos.html; do
+  status=$(status_http "$FRONTEND_URL/$pagina")
+  verificar_status "GET /$pagina (frontend)" '200' "$status"
+done
+status=$(status_http "$FRONTEND_URL/js/app.js")
+verificar_status 'GET /js/app.js (a página única saiu)' '404' "$status"
+if curl -s "$FRONTEND_URL/pacientes.html" | grep -q 'form-pessoa'; then
+  printf '  [OK]   pacientes.html tem o formulário\n'
+else
+  printf '  [FALHA] pacientes.html sem o formulário (form-pessoa)\n'
+  falhas=$((falhas + 1))
+fi
 
 echo "== 3. CORS no preflight =="
 cabecalho=$(curl -s -o /dev/null -D - -X OPTIONS "$API_URL/pessoas" \
