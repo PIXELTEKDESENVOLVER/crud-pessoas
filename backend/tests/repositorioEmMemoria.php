@@ -72,6 +72,9 @@ final class PacienteRepositoryEmMemoria implements PacienteRepository
             $paciente->cpf(),
             $paciente->rg(),
             $paciente->nomeGenitora(),
+            $paciente->dataNascimento(),
+            $paciente->telefone(),
+            $paciente->convenio(),
             RelogioDoSistema::carimboUtc($this->relogio->agora()),
         );
         $this->pacientes[(int) $gravada->id()] = $gravada;
@@ -96,6 +99,9 @@ final class PacienteRepositoryEmMemoria implements PacienteRepository
             $paciente->cpf(),
             $paciente->rg(),
             $paciente->nomeGenitora(),
+            $paciente->dataNascimento(),
+            $paciente->telefone(),
+            $paciente->convenio(),
             $this->pacientes[$id]->criadoEm(),
         );
 

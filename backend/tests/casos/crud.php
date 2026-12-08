@@ -105,12 +105,18 @@ function testeBuscar(): int
 
     afirmarIgual(200, $encontrada['status'], 'buscar responde 200');
     afirmarIgual($dados['nome'], corpo($encontrada)['data']['nome'] ?? '', 'com o paciente certo');
+    $lido = corpo($encontrada)['data'] ?? [];
+    afirmarIgual(
+        ['1990-05-10', '11987654321', 'Unimed'],
+        [$lido['data_nascimento'] ?? null, $lido['telefone'] ?? null, $lido['convenio'] ?? null],
+        'com nascimento, telefone só com dígitos e convênio',
+    );
     afirmarIgual(404, $ausente['status'], 'id ausente responde 404');
     afirmarIgual('not_found', corpo($ausente)['error']['code'] ?? '', 'com code not_found');
 
     apagar($id);
 
-    return 4;
+    return 5;
 }
 
 function testeAtualizar(): int

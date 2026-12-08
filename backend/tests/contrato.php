@@ -28,7 +28,7 @@ function contrato(PacienteRepository $repositorio, string $onde, RelogioFixo $re
     $casos++;
 
     $maria = $repositorio->criar(
-        new Paciente(null, 'Maria da Silva', new Cpf('111.444.777-35'), 'MG-1234', 'Ana Lima'),
+        pacienteDeTeste(null, 'Maria da Silva', '111.444.777-35', ['rg' => 'MG-1234', 'nome_genitora' => 'Ana Lima']),
     );
 
     afirmar("[$onde] criar devolve o paciente com o id gravado", $maria->id() !== null);
@@ -63,10 +63,10 @@ function contrato(PacienteRepository $repositorio, string $onde, RelogioFixo $re
     afirmarIgual(null, $repositorio->buscarPorCpf('52998224725'), "[$onde] buscarPorCpf de CPF ausente devolve null");
     $casos++;
 
-    $repositorio->criar(new Paciente(null, 'Zeca Prado', new Cpf('52998224725'), 'SP-1', 'Rita Prado'));
-    $repositorio->criar(new Paciente(null, 'ana Clara', new Cpf('12345678909'), 'RJ-2', 'Bia Clara'));
-    $repositorio->criar(new Paciente(null, 'Érica Melo', new Cpf('74682489070'), 'BA-3', 'Lia Melo'));
-    $repositorio->criar(new Paciente(null, 'Álvaro Reis', new Cpf('98765432100'), 'PE-4', 'Rosa Reis'));
+    $repositorio->criar(pacienteDeTeste(null, 'Zeca Prado', '52998224725', ['rg' => 'SP-1', 'nome_genitora' => 'Rita Prado']));
+    $repositorio->criar(pacienteDeTeste(null, 'ana Clara', '12345678909', ['rg' => 'RJ-2', 'nome_genitora' => 'Bia Clara']));
+    $repositorio->criar(pacienteDeTeste(null, 'Érica Melo', '74682489070', ['rg' => 'BA-3', 'nome_genitora' => 'Lia Melo']));
+    $repositorio->criar(pacienteDeTeste(null, 'Álvaro Reis', '98765432100', ['rg' => 'PE-4', 'nome_genitora' => 'Rosa Reis']));
 
     afirmarIgual(
         ['Álvaro Reis', 'ana Clara', 'Érica Melo', 'Maria da Silva', 'Zeca Prado'],
@@ -77,7 +77,7 @@ function contrato(PacienteRepository $repositorio, string $onde, RelogioFixo $re
     afirmar("[$onde] todos devolve Paciente, não array", $repositorio->todos()[0] instanceof Paciente);
     $casos++;
 
-    $alterada = new Paciente((int) $maria->id(), 'Maria Santos', new Cpf('11144477735'), 'MG-1', 'Ana Lima');
+    $alterada = pacienteDeTeste((int) $maria->id(), 'Maria Santos', '11144477735', ['rg' => 'MG-1', 'nome_genitora' => 'Ana Lima']);
     afirmarIgual(true, $repositorio->atualizar($alterada), "[$onde] atualizar de id existente devolve true");
     $casos++;
     afirmarIgual(
@@ -98,7 +98,7 @@ function contrato(PacienteRepository $repositorio, string $onde, RelogioFixo $re
     $casos++;
 
     afirmarIgual(false, $repositorio->atualizar(
-        new Paciente(99, 'Fantasma', new Cpf('39053344705'), 'X-1', 'Y'),
+        pacienteDeTeste(99, 'Fantasma', '39053344705', ['rg' => 'X-1', 'nome_genitora' => 'Y']),
     ), "[$onde] atualizar de id ausente devolve false");
     $casos++;
     afirmarIgual(5, count($repositorio->todos()), "[$onde] e atualizar de id ausente não cria ninguém");
@@ -112,7 +112,7 @@ function contrato(PacienteRepository $repositorio, string $onde, RelogioFixo $re
     $casos++;
 
     $erro = capturar(static fn (): Paciente => $repositorio->criar(
-        new Paciente(null, 'Outra Maria', new Cpf('52998224725'), 'MG-9', 'Ana Lima'),
+        pacienteDeTeste(null, 'Outra Maria', '52998224725', ['rg' => 'MG-9', 'nome_genitora' => 'Ana Lima']),
     ));
     afirmar(
         "[$onde] criar com CPF repetido recusa em vez de sobrescrever",
@@ -138,12 +138,38 @@ function contrato(PacienteRepository $repositorio, string $onde, RelogioFixo $re
         ["D-Ávila Costa", '34567891228'],
         ["D'Ávila Costa", '45678912364'],
     ] as [$nome, $cpf]) {
-        $repositorio->criar(new Paciente(null, $nome, new Cpf($cpf), 'SP-1', 'Mãe'));
+        $repositorio->criar(pacienteDeTeste(null, $nome, $cpf, ['rg' => 'SP-1', 'nome_genitora' => 'Mãe']));
     }
     afirmarIgual(
         ['Álvaro Reis', 'ana Clara', "D'Ávila Costa", 'D-Ávila Costa', 'Érica Melo', 'Marta Dias', 'Zeca Prado', 'Łukasz Nowak'],
         array_map(static fn (Paciente $p): string => $p->nome(), $repositorio->todos()),
         "[$onde] ordem por bytes de nome_busca, igual em todos os bancos",
+    );
+    $casos++;
+
+    // Etapa 2b: nascimento, telefone e convênio fazem a viagem de ida e volta.
+    $nova = $repositorio->criar(pacienteDeTeste(null, 'Nina Prado', '56789123482', [
+        'data_nascimento' => '2001-02-28',
+        'telefone' => '2134567890',
+        'convenio' => 'Amil',
+    ]));
+    $relida = $repositorio->buscar((int) $nova->id());
+    afirmarIgual(
+        ['2001-02-28', '2134567890', 'Amil'],
+        [$relida?->dataNascimento(), $relida?->telefone(), $relida?->convenio()],
+        "[$onde] grava e devolve nascimento (Y-m-d), telefone e convênio",
+    );
+    $casos++;
+    $repositorio->atualizar(pacienteDeTeste((int) $nova->id(), 'Nina Prado', '56789123482', [
+        'data_nascimento' => '2000-12-31',
+        'telefone' => '21987654321',
+        'convenio' => '',
+    ]));
+    $atualizada = $repositorio->buscar((int) $nova->id());
+    afirmarIgual(
+        ['2000-12-31', '21987654321', ''],
+        [$atualizada?->dataNascimento(), $atualizada?->telefone(), $atualizada?->convenio()],
+        "[$onde] atualizar troca os três, e convênio vazio volta vazio",
     );
     $casos++;
 

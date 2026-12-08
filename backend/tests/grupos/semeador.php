@@ -27,7 +27,7 @@ function testeSemeador(): int
     $casos++;
 
     $comGente = new PacienteRepositoryEmMemoria(relogioDeTeste());
-    $comGente->criar(new Paciente(null, 'Paciente Real', new Cpf('11144477735'), 'MG-1', 'Mãe Real'));
+    $comGente->criar(pacienteDeTeste(null, 'Paciente Real', '11144477735', ['rg' => 'MG-1', 'nome_genitora' => 'Mãe Real']));
     afirmarIgual(0, (new Semeador($comGente))->semear(), 'banco que já tem alguém não recebe o seed');
     $casos++;
 

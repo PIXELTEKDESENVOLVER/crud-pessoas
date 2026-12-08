@@ -21,10 +21,10 @@ function testeEsquema(): int
     $casos++;
 
     $inserir = $pdo->prepare(
-        'INSERT INTO pacientes (nome, nome_busca, cpf, rg, nome_genitora, criado_em, atualizado_em)
-         VALUES (:nome, :nome, :cpf, :rg, :mae, :data, :data)',
+        'INSERT INTO pacientes (nome, nome_busca, cpf, rg, nome_genitora, data_nascimento, telefone, criado_em, atualizado_em)
+         VALUES (:nome, :nome, :cpf, :rg, :mae, :nascimento, :telefone, :data, :data)',
     );
-    $linha = ['nome' => 'Ana', 'cpf' => '11144477735', 'rg' => 'MG-1', 'mae' => 'Bia', 'data' => '2026-12-07T10:00:00Z'];
+    $linha = ['nome' => 'Ana', 'cpf' => '11144477735', 'rg' => 'MG-1', 'mae' => 'Bia', 'nascimento' => '1990-05-10', 'telefone' => '11987654321', 'data' => '2026-12-07T10:00:00Z'];
     $inserir->execute($linha);
     $erro = capturar(static fn () => $inserir->execute($linha));
     afirmar(
@@ -43,6 +43,17 @@ function testeEsquema(): int
         'banco antigo sem nome_busca é recusado com instrução de apagar backend/var/',
         $recusa instanceof RuntimeException && str_contains($recusa->getMessage(), 'apague backend/var/'),
         'recebi ' . ($recusa instanceof Throwable ? $recusa->getMessage() : get_debug_type($recusa)),
+    );
+    $casos++;
+
+    // Etapa 2b: tabela da 2a, com nome_busca mas sem as colunas novas.
+    $da2a = Connection::create(ConfiguracaoBanco::sqlite(':memory:'));
+    $da2a->exec('CREATE TABLE pacientes (id INTEGER PRIMARY KEY, nome TEXT, nome_busca TEXT)');
+    $recusa2a = capturar(static fn () => Esquema::aplicar($da2a, 'sqlite'));
+    afirmarIgual(
+        'Banco de uma versão anterior (faltam colunas em pacientes): apague backend/var/ (local) ou rode docker compose down -v.',
+        $recusa2a instanceof RuntimeException ? $recusa2a->getMessage() : get_debug_type($recusa2a),
+        'banco da 2a sem as colunas novas é recusado com instrução',
     );
     $casos++;
 

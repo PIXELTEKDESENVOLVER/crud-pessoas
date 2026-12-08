@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS pacientes (
     cpf            CHAR(11) NOT NULL,
     rg             VARCHAR(20) NOT NULL,
     nome_genitora  VARCHAR(120) NOT NULL,
+    data_nascimento TEXT NOT NULL,
+    telefone       VARCHAR(11) NOT NULL,
+    convenio       VARCHAR(60) NOT NULL DEFAULT '',
     criado_em      VARCHAR(20) NOT NULL,
     atualizado_em  VARCHAR(20) NOT NULL
 );

@@ -121,6 +121,9 @@ final class PacienteService
             new Cpf($dados['cpf']),
             $dados['rg'],
             $dados['nome_genitora'],
+            $dados['data_nascimento'],
+            $dados['telefone'],
+            $dados['convenio'],
             $criadoEm,
         );
     }

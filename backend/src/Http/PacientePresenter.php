@@ -23,6 +23,9 @@ final class PacientePresenter
             'cpf' => $paciente->cpf()->digitos(),
             'rg' => $paciente->rg(),
             'nome_genitora' => $paciente->nomeGenitora(),
+            'data_nascimento' => $paciente->dataNascimento(),
+            'telefone' => $paciente->telefone(),
+            'convenio' => $paciente->convenio(),
             'criado_em' => $paciente->criadoEm(),
         ];
     }
