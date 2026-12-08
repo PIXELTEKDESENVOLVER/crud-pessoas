@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Config\Config;
 use App\Database\Connection;
 use App\Database\Semeador;
+use App\Database\SemeadorDeUsuarios;
+use App\Repository\PdoAutenticacaoRepository;
 use App\Repository\PdoConsultaRepository;
 use App\Repository\PdoMedicoRepository;
 use App\Repository\PdoPacienteRepository;
@@ -30,9 +32,10 @@ try {
         new PdoConsultaRepository($pdo, $relogio),
         $relogio,
     ))->semear();
+    $usuarios = (new SemeadorDeUsuarios(new PdoAutenticacaoRepository($pdo, $relogio)))->semear();
 } catch (Throwable $erro) {
     fwrite(STDERR, '[seed] ' . $erro->getMessage() . PHP_EOL);
     exit(1);
 }
 
-fwrite(STDOUT, "[seed] {$criadas['pacientes']} paciente(s), {$criadas['medicos']} médico(s) e {$criadas['consultas']} consulta(s) criado(s)" . PHP_EOL);
+fwrite(STDOUT, "[seed] {$criadas['pacientes']} paciente(s), {$criadas['medicos']} médico(s), {$criadas['consultas']} consulta(s) e $usuarios usuário(s) criado(s)" . PHP_EOL);

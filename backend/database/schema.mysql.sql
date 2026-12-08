@@ -56,3 +56,25 @@ CREATE TABLE IF NOT EXISTS consultas (
     CONSTRAINT fk_consultas_medico FOREIGN KEY (medico_id) REFERENCES medicos (id) ON DELETE RESTRICT,
     CONSTRAINT ck_consultas_status CHECK (status IN ('agendada', 'confirmada', 'realizada', 'cancelada', 'faltou'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Etapa 6: login. A senha só existe como password_hash; a sessão guarda o
+-- hash SHA-256 do token (o token mesmo só o navegador tem). expira_em em UTC
+-- ISO, como os outros carimbos: a comparação de texto ordena como data.
+CREATE TABLE IF NOT EXISTS usuarios (
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    nome           VARCHAR(120) NOT NULL,
+    email          VARCHAR(120) NOT NULL,
+    senha_hash     VARCHAR(255) NOT NULL,
+    criado_em      VARCHAR(20) NOT NULL,
+    UNIQUE KEY uk_usuarios_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS sessoes (
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id     INT NOT NULL,
+    token_hash     CHAR(64) NOT NULL,
+    expira_em      VARCHAR(20) NOT NULL,
+    criado_em      VARCHAR(20) NOT NULL,
+    UNIQUE KEY uk_sessoes_token_hash (token_hash),
+    CONSTRAINT fk_sessoes_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

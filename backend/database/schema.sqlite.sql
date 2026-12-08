@@ -60,3 +60,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_consultas_medico_horario_ativo ON consultas
 CREATE UNIQUE INDEX IF NOT EXISTS uk_consultas_paciente_horario_ativo ON consultas (paciente_id, horario_ativo);
 
 CREATE INDEX IF NOT EXISTS idx_consultas_data_hora ON consultas (data_hora);
+
+-- Etapa 6: login. A senha só existe como password_hash; a sessão guarda o
+-- hash SHA-256 do token (o token mesmo só o navegador tem). expira_em em UTC
+-- ISO, como os outros carimbos: a comparação de texto ordena como data.
+CREATE TABLE IF NOT EXISTS usuarios (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome           VARCHAR(120) NOT NULL,
+    email          VARCHAR(120) NOT NULL,
+    senha_hash     VARCHAR(255) NOT NULL,
+    criado_em      VARCHAR(20) NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_usuarios_email ON usuarios (email);
+
+CREATE TABLE IF NOT EXISTS sessoes (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id     INTEGER NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
+    token_hash     CHAR(64) NOT NULL,
+    expira_em      VARCHAR(20) NOT NULL,
+    criado_em      VARCHAR(20) NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_sessoes_token_hash ON sessoes (token_hash);
