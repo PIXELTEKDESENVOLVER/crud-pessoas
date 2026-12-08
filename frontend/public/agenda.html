@@ -16,9 +16,90 @@
     </header>
 
     <main class="conteudo">
-      <section class="cartao em-construcao">
-        <h2>Em construção</h2>
-        <p>Consultas do dia, por médico, com confirmação e cancelamento.</p>
+      <section class="cartao" aria-labelledby="titulo-agenda">
+        <h2 id="titulo-agenda">Consultas do dia</h2>
+
+        <div class="barra-agenda">
+          <div class="campo">
+            <label for="filtro-dia">Dia</label>
+            <input type="date" id="filtro-dia" name="filtro-dia">
+          </div>
+
+          <div class="campo">
+            <label for="filtro-medico">Médico</label>
+            <select id="filtro-medico" name="filtro-medico">
+              <option value="">Todos</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mensagem" class="mensagem" role="status" aria-live="polite" hidden></div>
+
+        <div class="tabela-rolagem">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Horário</th>
+                <th scope="col">Paciente</th>
+                <th scope="col">Médico</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="corpo-tabela"></tbody>
+          </table>
+        </div>
+
+        <p id="estado-vazio" class="estado-vazio" hidden>Nenhuma consulta neste dia.</p>
+        <p id="contador" class="contador"></p>
+      </section>
+
+      <section class="cartao" aria-labelledby="titulo-formulario">
+        <h2 id="titulo-formulario">Nova consulta</h2>
+
+        <form id="form-consulta" class="formulario" novalidate>
+          <div class="grade">
+            <div class="campo">
+              <label for="paciente_id">Paciente</label>
+              <select id="paciente_id" name="paciente_id" aria-describedby="erro-paciente_id" required>
+                <option value="">Escolha o paciente</option>
+              </select>
+              <p class="erro-campo" id="erro-paciente_id" data-erro-de="paciente_id" role="alert" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="medico_id">Médico</label>
+              <select id="medico_id" name="medico_id" aria-describedby="erro-medico_id" required>
+                <option value="">Escolha o médico</option>
+              </select>
+              <p class="erro-campo" id="erro-medico_id" data-erro-de="medico_id" role="alert" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="data">Data</label>
+              <input type="date" id="data" name="data" aria-describedby="erro-data_hora" required>
+            </div>
+
+            <div class="campo">
+              <label for="horario">Horário</label>
+              <select id="horario" name="horario" aria-describedby="erro-data_hora" required>
+                <option value="">Escolha o horário</option>
+              </select>
+              <p class="erro-campo" id="erro-data_hora" data-erro-de="data_hora" role="alert" hidden></p>
+            </div>
+
+            <div class="campo campo--largo">
+              <label for="observacao">Observação <span class="opcional">(opcional)</span></label>
+              <textarea id="observacao" name="observacao" maxlength="500" rows="2"
+                        aria-describedby="erro-observacao"></textarea>
+              <p class="erro-campo" id="erro-observacao" data-erro-de="observacao" role="alert" hidden></p>
+            </div>
+          </div>
+
+          <div class="acoes-formulario">
+            <button type="submit" id="botao-salvar" class="botao-primario">Marcar consulta</button>
+          </div>
+        </form>
       </section>
     </main>
 

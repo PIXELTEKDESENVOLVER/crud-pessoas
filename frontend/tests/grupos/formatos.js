@@ -1,10 +1,19 @@
-import { calcularIdade, exibirConvenio, formatarCrm, formatarTelefone } from '../../public/js/formatos.js';
+import {
+  calcularIdade, exibirConvenio, formatarCrm, formatarDataHoraConsulta, formatarHora, formatarTelefone, rotuloStatus,
+} from '../../public/js/formatos.js';
 import { validarPaciente } from '../../public/js/validador.js';
 import { afirmarIgual } from '../assertivas.js';
 
 /** Telefone com máscara, idade em anos completos e convênio vazio = "Particular". */
 export function testeFormatos() {
   const casos = [
+    [rotuloStatus('agendada'), 'Agendada', 'status agendada'],
+    [rotuloStatus('confirmada'), 'Confirmada', 'status confirmada'],
+    [rotuloStatus('realizada'), 'Realizada', 'status realizada'],
+    [rotuloStatus('cancelada'), 'Cancelada', 'status cancelada'],
+    [rotuloStatus('faltou'), 'Faltou', 'status faltou'],
+    [formatarHora('2026-12-08 14:30:00'), '14:30', 'hora da consulta'],
+    [formatarDataHoraConsulta('2026-12-08 14:30:00'), '08/12/2026 14:30', 'data e hora da consulta'],
     [formatarCrm('123456', 'SP'), 'CRM/SP 123456', 'CRM exibido como CRM/UF número'],
     [formatarCrm('0123', 'rj'), 'CRM/RJ 0123', 'UF em maiúsculas e zero à esquerda mantido'],
     [formatarTelefone('11987654321'), '(11) 98765-4321', 'celular com 11 dígitos'],

@@ -1,4 +1,4 @@
-import { ApiError, criarEspecialidadesApi, criarMedicosApi, criarPacientesApi } from '../../public/js/api.js';
+import { ApiError, criarConsultasApi, criarEspecialidadesApi, criarMedicosApi, criarPacientesApi } from '../../public/js/api.js';
 import { afirmar, afirmarContem, afirmarIgual, capturar } from '../assertivas.js';
 
 const BASE = 'http://api.teste';
@@ -66,6 +66,36 @@ export async function testeApi() {
     [`GET ${BASE}/medicos`, `GET ${BASE}/medicos?ativos=1`, `PUT ${BASE}/medicos/3`, `GET ${BASE}/especialidades`],
     urlsMedicos,
     'médicos: lista, só ativos, atualizar; e especialidades',
+  );
+  casos += 1;
+
+  // Etapa 4: consultas, com filtros na query (vazios omitidos) e PATCH de status.
+  const pedidosConsultas = [];
+  const consultas = criarConsultasApi({
+    baseUrl: BASE,
+    fetchImpl: async (url, opcoes) => {
+      pedidosConsultas.push(`${opcoes.method} ${url} ${opcoes.body ?? ''}`.trim());
+
+      return resposta({ data: [] });
+    },
+  });
+  await consultas.listar();
+  await consultas.listar({ data: '2026-12-07', medico_id: 3 });
+  await consultas.listar({ status: 'agendada', paciente_id: 7, medico_id: '', data: undefined });
+  await consultas.mudarStatus(5, 'confirmada');
+  await consultas.criar({ paciente_id: 1 });
+  await consultas.buscar(9);
+  afirmarIgual(
+    [
+      `GET ${BASE}/consultas`,
+      `GET ${BASE}/consultas?data=2026-12-07&medico_id=3`,
+      `GET ${BASE}/consultas?paciente_id=7&status=agendada`,
+      `PATCH ${BASE}/consultas/5/status {"status":"confirmada"}`,
+      `POST ${BASE}/consultas {"paciente_id":1}`,
+      `GET ${BASE}/consultas/9`,
+    ],
+    pedidosConsultas,
+    'consultas: filtros na ordem fixa, PATCH de status, criar e buscar',
   );
   casos += 1;
 

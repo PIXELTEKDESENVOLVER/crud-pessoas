@@ -307,7 +307,8 @@ body {
 }
 
 .campo input,
-.campo select {
+.campo select,
+.campo textarea {
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--cor-borda);
   border-radius: 10px;
@@ -323,13 +324,15 @@ body {
 }
 
 .campo input:focus,
-.campo select:focus {
+.campo select:focus,
+.campo textarea:focus {
   outline: none;
   border-color: var(--cor-primaria);
   box-shadow: 0 0 0 3px var(--cor-primaria-brilho);
 }
 
 .campo input.campo-invalido,
+.campo textarea.campo-invalido,
 .campo select.campo-invalido {
   border-color: var(--cor-perigo);
   box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
@@ -574,4 +577,65 @@ tbody td:nth-child(6) {
   .card-valor {
     font-size: 1.6rem;
   }
+}
+
+/* Etapa 4: agenda. */
+.campo textarea {
+  resize: vertical;
+}
+
+.campo--largo {
+  grid-column: 1 / -1;
+}
+
+.barra-agenda {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin-bottom: 1rem;
+}
+
+.pilha {
+  display: flex;
+  flex-direction: column;
+}
+
+.texto-suave {
+  color: var(--cor-texto-suave);
+}
+
+/* Status da consulta: a cor sempre vem com o texto (agendada azul, confirmada
+   amarelo, realizada verde, cancelada cinza, faltou vermelho). */
+.status {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status--agendada {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+}
+
+.status--confirmada {
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde047;
+}
+
+.status--realizada {
+  background: var(--cor-sucesso-fundo);
+  color: var(--cor-sucesso-texto);
+}
+
+.status--cancelada {
+  background: var(--cor-superficie-alta);
+  color: var(--cor-texto-suave);
+}
+
+.status--faltou {
+  background: var(--cor-erro-fundo);
+  color: var(--cor-erro-texto);
 }
